@@ -1,7 +1,7 @@
 // Navbar.jsx
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
-import { User, LayoutDashboard, ShoppingBag, Menu, X, Globe, LogOut, Search } from "lucide-react";
+import { User, LayoutDashboard, ShoppingBag, Menu, X, Globe, LogOut, Search, MoveUpRight } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
@@ -51,6 +51,7 @@ export default function Navbar() {
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchRef = useRef(null);
+  const ctaRef = useRef(null);
   const suggestionController = useRef(null);
   const navigate = useNavigate();
 
@@ -62,6 +63,22 @@ export default function Navbar() {
     const openSearch = () => setMobileSearchOpen(true);
     window.addEventListener("deja:mobile-search", openSearch);
     return () => window.removeEventListener("deja:mobile-search", openSearch);
+  }, []);
+
+  useEffect(() => {
+    const root = ctaRef.current;
+    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !window.matchMedia("(pointer: fine)").matches) return undefined;
+    const onMove = (event) => {
+      const rect = root.getBoundingClientRect();
+      const dx = (event.clientX - rect.left - rect.width / 2) / Math.max(rect.width / 2, 1);
+      const dy = (event.clientY - rect.top - rect.height / 2) / Math.max(rect.height / 2, 1);
+      root.style.setProperty("--magnet-x", `${Math.max(-1, Math.min(1, dx)) * 3}px`);
+      root.style.setProperty("--magnet-y", `${Math.max(-1, Math.min(1, dy)) * 3}px`);
+    };
+    const reset = () => { root.style.setProperty("--magnet-x", "0px"); root.style.setProperty("--magnet-y", "0px"); };
+    root.addEventListener("pointermove", onMove);
+    root.addEventListener("pointerleave", reset);
+    return () => { root.removeEventListener("pointermove", onMove); root.removeEventListener("pointerleave", reset); };
   }, []);
 
   useEffect(() => {
@@ -126,7 +143,7 @@ export default function Navbar() {
   return (
     <header
       dir={isRTL ? "rtl" : "ltr"}
-      className="sticky top-0 z-50 border-b border-line bg-paper/95 backdrop-blur-sm"
+      className="site-navbar sticky top-0 z-50 border-b border-line bg-paper/95 backdrop-blur-sm"
     >
       <div className="mx-auto flex h-16 min-w-0 max-w-screen-2xl items-center gap-2 px-4 sm:gap-4 sm:px-8 xl:px-10">
         <button
@@ -155,10 +172,10 @@ export default function Navbar() {
           )}
         </Link>
 
-        <NavLinks compact className="hidden min-w-0 flex-1 items-center justify-center gap-6 lg:flex" />
+        <NavLinks compact className="site-nav-pill hidden min-w-0 items-center justify-center gap-4 xl:gap-6 lg:flex" />
 
         <div className="ms-auto flex shrink-0 items-center gap-1.5 lg:ms-0 lg:gap-3">
-          {showAffiliateJoin && <Link to="/affiliate/join" className="inline-flex max-w-[5.5rem] truncate whitespace-nowrap text-[10px] font-semibold text-slate transition-colors hover:text-ink sm:max-w-none sm:text-xs">{t("navbar.joinAffiliate")}</Link>}
+          {showAffiliateJoin && <Link to="/affiliate/join" className="site-nav-utility hidden max-w-[5.5rem] truncate whitespace-nowrap text-[10px] font-semibold text-slate transition-colors hover:text-ink sm:max-w-none sm:text-xs xl:inline-flex">{t("navbar.joinAffiliate")}</Link>}
           {secondaryLink && (
             <Link to={secondaryLink.to} className="hidden items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate transition-colors hover:text-ink lg:flex">
               <LayoutDashboard size={16} strokeWidth={1.75} />
@@ -167,11 +184,11 @@ export default function Navbar() {
           )}
           {isAuthReady && !isAuthenticated ? (
             <>
-              <Link to="/login" className="hidden items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate transition-colors hover:text-ink lg:flex" aria-label="Account">
+              <Link to="/login" className="site-nav-utility hidden items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate transition-colors hover:text-ink lg:flex" aria-label="Account">
                 <User size={16} strokeWidth={1.75} />{t("auth.signInTitle") || "Sign In"}
               </Link>
-              <Link to="/register" className="hidden items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate transition-colors hover:text-ink lg:flex">
-                {t("auth.signUpTitle") || "Register"}
+              <Link ref={ctaRef} to="/register" className="site-nav-register hidden items-center gap-2 text-xs font-semibold uppercase tracking-wider lg:flex">
+                {t("auth.signUpTitle") || "Register"}<span aria-hidden="true"><MoveUpRight size={14} /></span>
               </Link>
             </>
           ) : isAuthReady ? (
@@ -190,7 +207,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={toggleLocale}
-            className="order-3 flex h-9 shrink-0 items-center gap-1 rounded-full border border-line px-2.5 text-xs font-semibold text-ink transition-colors hover:border-ink lg:order-1 lg:px-3"
+            className="site-nav-language order-3 flex h-9 shrink-0 items-center gap-1 rounded-full border border-line px-2.5 text-xs font-semibold text-ink transition-colors hover:border-ink lg:order-1 lg:px-3"
             aria-label="Toggle language"
           >
             <Globe size={14} strokeWidth={1.75} />
@@ -203,7 +220,7 @@ export default function Navbar() {
 
           <form ref={searchRef} onSubmit={submitSearch} className={cn("min-w-0 lg:order-2", mobileSearchOpen ? "mobile-search-panel absolute top-[calc(100%+0.5rem)] z-50 block lg:static lg:inset-auto lg:top-auto lg:z-auto" : "relative hidden lg:block")}>
             <label className="sr-only" htmlFor="navbar-search">{t("navbar.search")}</label>
-            <div className="flex items-center rounded-md border border-line bg-paper px-1">
+            <div className="site-nav-search flex items-center rounded-full border border-line bg-paper px-1">
               <Search className="ms-2 shrink-0 text-slate" size={15} />
               <input id="navbar-search" value={searchTerm} onChange={(event) => { const nextTerm = event.target.value; setSearchTerm(nextTerm); setSuggestionsOpen(true); if (nextTerm.trim().length < 2) setSuggestions([]); }} onFocus={() => { if (suggestions.length) setSuggestionsOpen(true); }} placeholder={t("navbar.searchPlaceholder")} className="w-full min-w-0 bg-transparent px-2 py-2 text-xs outline-none lg:w-32 lg:text-sm xl:w-40" />
             </div>
@@ -219,7 +236,7 @@ export default function Navbar() {
           <Link
             to="/cart"
             data-motion-interactive
-            className={cn("order-1 relative h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-paper-dim lg:order-3", isManagementRoute ? "flex" : "hidden lg:flex")}
+            className={cn("site-nav-cart order-1 relative h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-paper-dim lg:order-3", isManagementRoute ? "flex" : "hidden lg:flex")}
             aria-label={t("navbar.cart")}
           >
             <ShoppingBag size={20} strokeWidth={1.75} />

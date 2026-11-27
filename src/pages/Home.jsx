@@ -6,6 +6,7 @@ import api from "../api/axios";
 import { mapApiProductToUiProduct } from "../lib/productHelpers";
 import ProductCard from "../components/product/ProductCard";
 import logo from "../assets/logo.png";
+import NotchedCard from "../components/home/NotchedCard";
 
 const SPLASH_MIN_MS = 3000;
 const SPLASH_MAX_MS = 3500;
@@ -19,6 +20,7 @@ export default function Home() {
   const [newArrivals, setNewArrivals] = useState([]);
   const [slides, setSlides] = useState([]);
   const [fragranceTypes, setFragranceTypes] = useState([]);
+  const [categoryCards, setCategoryCards] = useState([]);
   const [activeSlide, setActiveSlide] = useState(0);
   const [splashVisible, setSplashVisible] = useState(() => document.documentElement.classList.contains("splash-active"));
   const [splashLeaving, setSplashLeaving] = useState(false);
@@ -126,12 +128,23 @@ export default function Home() {
           const { data: offerData } = await api.get("/promotions", { params: { locale } });
           hero = (offerData?.promotions || []).filter((offer) => offer.product?.imageUrls?.[0]).slice(0, 5).map((offer) => ({ image: API_ORIGIN + offer.product.imageUrls[0], nameEn: offer.product.nameEn, nameAr: offer.product.nameAr, descriptionEn: offer.description || offer.hint || "", descriptionAr: offer.description || offer.hint || "", destination: "/product/" + offer.product._id, ctaEn: t("hero.cta"), ctaAr: t("hero.cta") }));
         }
-        if (!cancelled) { setActiveSlide(0); setSlides(hero); setFragranceTypes(types); }
-      } catch { if (!cancelled) { setSlides([]); setFragranceTypes([]); } }
+        if (!cancelled) { setActiveSlide(0); setSlides(hero); setFragranceTypes(types); setCategoryCards(data?.categoryCards || []); }
+      } catch { if (!cancelled) { setSlides([]); setFragranceTypes([]); setCategoryCards([]); } }
     }
     loadHomepageContent();
     return () => { cancelled = true; };
   }, [locale, t]);
+
+  const slot = (key) => categoryCards.find((card) => card.key === key && card.isActive !== false);
+  const categoryImage = (key) => {
+    const card = slot(key);
+    const focal = card?.focalPoint;
+    return <>
+      <div className="category-card-placeholder" />
+      {card?.imageUrl && <img src={API_ORIGIN + card.imageUrl} alt="" loading="lazy" className="category-card-image" style={{ objectPosition: `${focal?.x ?? 50}% ${focal?.y ?? 50}%` }} />}
+      <span className="category-card-shade" />
+    </>;
+  };
 
   useEffect(() => {
     if (slides.length < 2) return undefined;
@@ -148,7 +161,18 @@ export default function Home() {
           <span className="site-splash-loader" />
         </div>
       </div>}
-      <section className="relative isolate mx-auto min-h-[440px] w-full max-w-[1680px] overflow-hidden bg-[#171615] text-white sm:min-h-[480px] lg:h-[min(68vh,680px)] lg:min-h-[460px]" data-motion-hero aria-roledescription="carousel" aria-label={locale === "ar" ? "عطور مميزة" : "Featured fragrances"}>
+      <section className="landing-frame" aria-label={locale === "ar" ? "الواجهة الرئيسية" : "Store landing page"}>
+        <div className="landing-headline" dir={isRTL ? "rtl" : "ltr"}><span>{t("hero.title").split(" ")[0]}</span> <em>{t("hero.title").split(" ").slice(1).join(" ") || t("hero.subtitle")}</em></div>
+        <div className="landing-bento" dir={isRTL ? "rtl" : "ltr"}>
+          <NotchedCard className="bento-card bento-copy" notchedCorners="topRightBottomRight">{() => <div className="bento-copy-content"><p className="label-tracked">{t("hero.eyebrow")}</p><h1>{t("hero.subtitle")}</h1><p>{t("hero.body")}</p><div className="bento-copy-actions"><Link to="/shop" className="bento-pill">{t("hero.cta")}</Link><Link to="/collections" className="bento-pill bento-pill-light">{t("navbar.collections")}</Link><Link to="/shop" className="bento-round-arrow" aria-label={t("hero.cta")}><ArrowIcon size={18}/></Link></div></div>}</NotchedCard>
+          <NotchedCard className="bento-card bento-clothing" notchedCorners="topLeftBottomLeft">{() => categoryImage("clothing")}</NotchedCard>
+          <NotchedCard className="bento-card bento-bakery" notchedCorners="topLeftTopRightBottomRight">{() => categoryImage("bakery")}</NotchedCard>
+          <NotchedCard className="bento-card bento-perfume" notchedCorners="diagonalBottomRight">{() => <>{categoryImage("perfume")}<span className="bento-perfume-label">{slot("perfume")?.title || t("navbar.shop")}</span></>}</NotchedCard>
+        </div>
+      </section>
+
+      {/* Existing campaign carousel retained below the new landing composition. */}
+      <section className="relative isolate mx-auto mt-10 min-h-[440px] w-full max-w-[1680px] overflow-hidden bg-[#171615] text-white sm:min-h-[480px] lg:h-[min(68vh,680px)] lg:min-h-[460px]" data-motion-hero aria-roledescription="carousel" aria-label={locale === "ar" ? "عطور مميزة" : "Featured fragrances"}>
         {slides.length ? slides.map((product, index) => <div key={product._id || product.id || index} className={"absolute inset-0 transition-opacity duration-700 " + (index === activeSlide ? "opacity-100" : "pointer-events-none opacity-0")} aria-hidden={index !== activeSlide}>
           <img className="absolute inset-0 h-full w-full object-cover object-center opacity-75" src={product.image} alt={index === activeSlide ? (locale === "ar" ? product.nameAr || product.nameEn : product.nameEn) : ""} fetchPriority={index === 0 ? "high" : "auto"} />
           <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-black/5" />
