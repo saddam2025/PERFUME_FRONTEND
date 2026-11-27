@@ -7,9 +7,9 @@ import { useAuth } from "../context/AuthContext";
 const blankSlide = { titleEn: "", titleAr: "", descriptionEn: "", descriptionAr: "", ctaEn: "", ctaAr: "", destination: "/shop", order: 0, isActive: true };
 const blankType = { key: "", nameEn: "", nameAr: "", order: 0, isActive: true };
 const categorySlots = [
-  { key: "clothing", label: "Clothing", size: "1600 × 1000 px" },
-  { key: "perfume", label: "Perfume", size: "1200 × 1200 px" },
-  { key: "bakery", label: "Bakery", size: "1800 × 800 px" },
+  { key: "fresh", label: "Fresh", size: "1200 × 1200 px" },
+  { key: "oriental", label: "Oriental", size: "1200 × 1200 px" },
+  { key: "woody", label: "Woody", size: "1200 × 1200 px" },
 ];
 
 export default function LandingPageManagement() {
@@ -85,12 +85,12 @@ export default function LandingPageManagement() {
     <header className="mb-6 border-b border-line pb-5"><h1 className="font-display text-2xl font-bold">{text("Homepage content", "محتوى الصفحة الرئيسية")}</h1><p className="mt-2 text-sm text-slate">{text("Manage hero campaigns and fragrance-type cards.", "إدارة صور الواجهة وبطاقات أنواع العطور.")}</p></header>
     <section className="mb-10 border-b border-line pb-8" aria-labelledby="category-card-heading">
       <h2 id="category-card-heading" className="font-display text-lg font-bold">{text("Landing page category cards", "بطاقات فئات الصفحة الرئيسية")}</h2>
-      <p className="mt-1 text-sm text-slate">{text("These images fill the Clothing, Perfume, and Bakery cards on the storefront.", "تظهر هذه الصور في بطاقات الملابس والعطور والمخبوزات بالمتجر.")}</p>
+      <p className="mt-1 text-sm text-slate">{text("These images fill the Fresh, Oriental, and Woody fragrance cards on the storefront.", "تظهر هذه الصور في بطاقات العطور المنعشة والشرقية والخشبية بالمتجر.")}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">{categorySlots.map(({ key, label, size }) => {
         const card = categoryCard(key);
         const preview = categoryPreviews[key] || (card.imageUrl ? imageUrl(card.imageUrl) : "");
         return <article key={key} className="min-w-0 border border-line bg-white p-3">
-          <h3 className="font-semibold">{text(label, key === "clothing" ? "ملابس" : key === "perfume" ? "عطور" : "مخبوزات")}</h3>
+          <h3 className="font-semibold">{text(label, key === "fresh" ? "منعش" : key === "oriental" ? "شرقي" : "خشبي")}</h3>
           <div className="relative mt-3 aspect-[16/10] overflow-hidden bg-paper-dim">{preview ? <img src={preview} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${card.focalPoint?.x ?? 50}% ${card.focalPoint?.y ?? 50}%` }} /> : <div className="flex h-full items-center justify-center text-sm text-slate">{text("Image preview", "معاينة الصورة")}</div>}</div>
           <p className="mt-2 text-xs text-slate">{text("Recommended image size:", "مقاس الصورة المقترح:")} {size}</p>
           <label className="mt-3 flex cursor-pointer items-center gap-2 border border-dashed border-line p-2 text-xs font-medium"><ImagePlus size={15}/>{text("Choose or replace image", "اختيار أو استبدال الصورة")}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) { setCategoryImages((current) => ({ ...current, [key]: file })); setCategoryPreviews((current) => ({ ...current, [key]: URL.createObjectURL(file) })); } }} /></label>

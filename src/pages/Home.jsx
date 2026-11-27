@@ -165,9 +165,9 @@ export default function Home() {
         <div className="landing-headline" dir={isRTL ? "rtl" : "ltr"}><span>{t("hero.title").split(" ")[0]}</span> <em>{t("hero.title").split(" ").slice(1).join(" ") || t("hero.subtitle")}</em></div>
         <div className="landing-bento" dir={isRTL ? "rtl" : "ltr"}>
           <NotchedCard className="bento-card bento-copy" notchedCorners="topRightBottomRight">{() => <div className="bento-copy-content"><p className="label-tracked">{t("hero.eyebrow")}</p><h1>{t("hero.subtitle")}</h1><p>{t("hero.body")}</p><div className="bento-copy-actions"><Link to="/shop" className="bento-pill">{t("hero.cta")}</Link><Link to="/collections" className="bento-pill bento-pill-light">{t("navbar.collections")}</Link><Link to="/shop" className="bento-round-arrow" aria-label={t("hero.cta")}><ArrowIcon size={18}/></Link></div></div>}</NotchedCard>
-          <NotchedCard className="bento-card bento-clothing" notchedCorners="topLeftBottomLeft">{() => categoryImage("clothing")}</NotchedCard>
-          <NotchedCard className="bento-card bento-bakery" notchedCorners="topLeftTopRightBottomRight">{() => categoryImage("bakery")}</NotchedCard>
-          <NotchedCard className="bento-card bento-perfume" notchedCorners="diagonalBottomRight">{() => <>{categoryImage("perfume")}<span className="bento-perfume-label">{slot("perfume")?.title || t("navbar.shop")}</span></>}</NotchedCard>
+          <NotchedCard as={Link} to="/shop?family=fresh" className="bento-card bento-clothing" notchedCorners="topLeftBottomLeft">{() => <>{categoryImage("fresh")}<span className="bento-perfume-label">{slot("fresh")?.title || t("home.fresh")}</span></>}</NotchedCard>
+          <NotchedCard as={Link} to="/shop?family=oriental" className="bento-card bento-bakery" notchedCorners="topLeftTopRightBottomRight">{() => <>{categoryImage("oriental")}<span className="bento-perfume-label">{slot("oriental")?.title || t("home.oriental")}</span></>}</NotchedCard>
+          <NotchedCard as={Link} to="/shop?family=woody" className="bento-card bento-perfume" notchedCorners="diagonalBottomRight">{() => <>{categoryImage("woody")}<span className="bento-perfume-label">{slot("woody")?.title || t("home.woody")}</span></>}</NotchedCard>
         </div>
       </section>
 
