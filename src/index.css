@@ -173,7 +173,13 @@ html[dir="rtl"] .bento-image-mask { transform:scaleX(-1); }
   .landing-frame { width:calc(100% - 20px); margin-top:10px; --u:1cqw; padding:calc(var(--u) * 1.5); border-width:calc(var(--u) * .48); border-radius:calc(var(--u) * 2); }
   .landing-bento { border-radius:calc(var(--u) * 2); }
   .bento-copy { width:49.5%; height:35%; }
-  .bento-copy-content>p:not(.label-tracked) { -webkit-line-clamp:2; }
+  .bento-copy-content { position:relative; justify-content:flex-start; padding:calc(var(--u) * 1.8); }
+  .bento-copy-content h1 { max-width:100%; margin:3px 0; overflow:hidden; font-size:clamp(11px,2.8cqw,16px); line-height:1; letter-spacing:-.04em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .bento-copy-content .label-tracked { font-size:clamp(6px,1cqw,9px); }
+  .bento-copy-content>p:not(.label-tracked) { display:none; }
+  .bento-copy-actions { position:absolute; inset-inline:calc(var(--u) * 1.8); bottom:calc(var(--u) * 1.8); flex-wrap:nowrap; justify-content:flex-start; gap:3px; margin-top:0; }
+  .bento-pill { min-height:20px; padding-inline:7px; font-size:clamp(7px,1.4cqw,9px); letter-spacing:0; }
+  .bento-round-arrow { width:20px; height:20px; flex:0 0 20px; }
 }
 @media (hover:none),(pointer:coarse) {
   .landing-frame .bento-card { transform:none !important; }
