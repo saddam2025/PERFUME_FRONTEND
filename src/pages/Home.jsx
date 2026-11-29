@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowLeft, Users, ChevronLeft, ChevronRight } from "lucide-react";
@@ -49,6 +49,7 @@ export default function Home() {
   const [activeGender, setActiveGender] = useState("men");
   const [splashVisible, setSplashVisible] = useState(() => document.documentElement.classList.contains("splash-active"));
   const [splashLeaving, setSplashLeaving] = useState(false);
+  const splashFinishedRef = useRef(false);
   const visibleFragranceTypes = [
     ...DEFAULT_FRAGRANCE_FAMILIES.map((family) => {
       const saved = fragranceTypes.find((type) => String(type.key).toLowerCase() === family.key);
@@ -72,6 +73,20 @@ export default function Home() {
   ];
 
   const splashStartedAtRef = useRef(null);
+
+  const completeSplash = useCallback(() => {
+    if (splashFinishedRef.current) return;
+    splashFinishedRef.current = true;
+    setSplashVisible(false);
+    setSplashLeaving(false);
+    document.documentElement.classList.remove("splash-active");
+    try {
+      sessionStorage.setItem("deja-splash-seen", "true");
+    } catch {
+      // Storage can be unavailable; keep the splash behavior graceful.
+    }
+    document.dispatchEvent(new Event("deja:splash-ended"));
+  }, []);
 
   useEffect(() => {
     const strip = document.querySelector(".gender-showcase-strip");
@@ -120,90 +135,108 @@ export default function Home() {
   ];
 
   useLayoutEffect(() => {
-    if (splashVisible) return undefined;
+    if (splashVisible || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
     const frame = document.querySelector(".landing-frame");
     const navbar = document.querySelector(".site-navbar");
     const headline = frame?.querySelector(".landing-headline");
     const bento = frame?.querySelector(".landing-bento");
-    const cards = bento ? [...bento.querySelectorAll(".bento-card")] : [];
-    const imageLayer = bento?.querySelector(".landing-image-layer");
-    const visualLayer = bento?.querySelector(".bento-visual-layer");
+    const visual = bento?.querySelector(".bento-visual-layer");
     const photo = bento?.querySelector(".landing-photo");
-    const imageMask = bento?.querySelector(".bento-image-mask");
-    const imageSlices = bento ? [...bento.querySelectorAll(".bento-image-slice")] : [];
+    const cards = bento ? [...bento.querySelectorAll(".bento-card")] : [];
+    const imageParallaxTarget = bento?.querySelector(".landing-image-layer");
     const textItems = bento ? [
       bento.querySelector(".bento-copy-content .label-tracked"),
       bento.querySelector(".bento-copy-content h1"),
       bento.querySelector(".bento-copy-content > p:not(.label-tracked)"),
       ...bento.querySelectorAll(".bento-copy-actions > *"),
     ].filter(Boolean) : [];
-    if (!frame || !navbar || !headline || !cards.length || !imageLayer || !visualLayer || !imageMask || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    if (!frame || !navbar || !headline || !visual || !textItems.length) return undefined;
 
     let timeline;
     let loadTimer;
-    let removePhotoListeners = () => {};
-    const ctx = gsap.context(() => {
-      gsap.set(frame, { opacity: landingMotion.opacity.hidden });
-      gsap.set(navbar, { opacity: landingMotion.opacity.hidden, y: landingMotion.position.navbarStart });
-      gsap.set(headline, { clipPath: "inset(0 0 100% 0)", y: landingMotion.distance });
-      gsap.set(visualLayer, { opacity: landingMotion.opacity.hidden, scale: landingMotion.imageScale, transformOrigin: "50% 50%" });
-      gsap.set(textItems, { opacity: landingMotion.opacity.hidden, y: landingMotion.textDistance });
-      timeline = gsap.timeline({ paused: true });
-      timeline.to(frame, { opacity: landingMotion.opacity.visible, duration: landingMotion.duration.frame, ease: landingMotion.ease.enter })
-        .to(navbar, { opacity: landingMotion.opacity.visible, y: landingMotion.position.settled, duration: landingMotion.duration.navbar, ease: landingMotion.ease.enter }, `-=${landingMotion.overlap.navbar}`)
-        .addLabel("heroReveal", `-=${landingMotion.overlap.headline}`)
-        .to(headline, { clipPath: "inset(0 0 0% 0)", y: landingMotion.position.settled, duration: landingMotion.duration.headline, ease: landingMotion.ease.enter }, "heroReveal")
-        .addLabel("bentoImage", "heroReveal")
-        .to(visualLayer, { opacity: landingMotion.opacity.visible, scale: landingMotion.imageScaleEnd, duration: landingMotion.duration.image, ease: landingMotion.ease.image }, "bentoImage")
-        .to(textItems, { opacity: landingMotion.opacity.visible, y: landingMotion.position.settled, duration: landingMotion.duration.text, ease: landingMotion.ease.text, stagger: landingMotion.stagger }, `bentoImage+=${landingMotion.textDelay}`);
-
-      let waitingForPhoto = false;
-      removePhotoListeners = () => {
-        if (!photo || !waitingForPhoto) return;
-        photo.removeEventListener("load", playTimeline);
-        photo.removeEventListener("error", playTimeline);
-        waitingForPhoto = false;
-      };
-      function playTimeline() {
-        window.clearTimeout(loadTimer);
-        removePhotoListeners();
-        timeline.play(0);
-      }
-      if (photo && !photo.complete && photo.currentSrc) {
-        waitingForPhoto = true;
-        photo.addEventListener("load", playTimeline, { once: true });
-        photo.addEventListener("error", playTimeline, { once: true });
-        loadTimer = window.setTimeout(playTimeline, landingMotion.imageFallback * 1000);
-      } else {
-        playTimeline();
-      }
-    }, frame);
-
-    const cleanupTimeline = () => {
-      window.clearTimeout(loadTimer);
-      removePhotoListeners();
-      timeline?.kill();
-      ctx.revert();
+    let played = false;
+    let leftViewport = false;
+    let observer;
+    let waitingForPhoto = false;
+    const cleanPhotoListeners = () => {
+      if (!photo || !waitingForPhoto) return;
+      photo.removeEventListener("load", startTimeline);
+      photo.removeEventListener("error", startTimeline);
+      waitingForPhoto = false;
     };
 
-    const canParallax = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    if (canParallax && bento) {
-      const onMove = (event) => {
-        const rect = bento.getBoundingClientRect();
-        const x = (event.clientX - rect.left) / rect.width - 0.5;
-        const y = (event.clientY - rect.top) / rect.height - 0.5;
-        gsap.to(cards, { rotateY: x * landingMotion.maxTilt, rotateX: y * -landingMotion.maxTilt, transformPerspective: 900, duration: landingMotion.duration.hover, ease: landingMotion.ease.reveal, overwrite: true });
-        gsap.to(imageSlices, { x: x * landingMotion.parallax, y: y * landingMotion.parallax, duration: landingMotion.duration.hover, ease: landingMotion.ease.reveal, overwrite: true });
-      };
-      const onLeave = () => {
-        gsap.to(cards, { rotateX: 0, rotateY: 0, duration: landingMotion.duration.reset, ease: landingMotion.ease.reset, overwrite: true });
-        gsap.to(imageSlices, { x: 0, y: 0, duration: landingMotion.duration.reset, ease: landingMotion.ease.reset, overwrite: true });
-      };
-      bento.addEventListener("pointermove", onMove);
-      bento.addEventListener("pointerleave", onLeave);
-      return () => { bento.removeEventListener("pointermove", onMove); bento.removeEventListener("pointerleave", onLeave); cleanupTimeline(); };
+    const context = gsap.context(() => {
+      gsap.set(frame, { autoAlpha: 0 });
+      gsap.set(navbar, { autoAlpha: 0, y: landingMotion.position.navbarStart });
+      gsap.set(headline, { clipPath: "inset(0 0 100% 0)", y: landingMotion.distance });
+      gsap.set(visual, { autoAlpha: 0, scale: landingMotion.imageScale, transformOrigin: "50% 50%" });
+      gsap.set(textItems, { autoAlpha: 0, y: landingMotion.textDistance });
+
+      timeline = gsap.timeline({ paused: true });
+      timeline.to(frame, { autoAlpha: 1, duration: landingMotion.duration.frame, ease: landingMotion.ease.enter })
+        .to(navbar, { autoAlpha: 1, y: 0, duration: landingMotion.duration.navbar, ease: landingMotion.ease.enter }, `-=${landingMotion.overlap.navbar}`)
+        .addLabel("headline")
+        .to(headline, { clipPath: "inset(0 0 0% 0)", y: 0, duration: landingMotion.duration.headline, ease: landingMotion.ease.enter }, "headline")
+        .addLabel("visual", "headline+=0.12")
+        .to(visual, { autoAlpha: 1, scale: landingMotion.imageScaleEnd, duration: landingMotion.duration.image, ease: landingMotion.ease.image }, "visual")
+        .to(textItems, { autoAlpha: 1, y: 0, duration: landingMotion.duration.text, ease: landingMotion.ease.text, stagger: landingMotion.stagger }, `visual+=${landingMotion.textDelay}`);
+    }, frame);
+
+    function startTimeline() {
+      window.clearTimeout(loadTimer);
+      cleanPhotoListeners();
+      played = true;
+      leftViewport = false;
+      timeline?.play(0);
     }
-    return cleanupTimeline;
+
+    if (photo?.getAttribute("src") && !photo.complete) {
+      waitingForPhoto = true;
+      photo.addEventListener("load", startTimeline, { once: true });
+      photo.addEventListener("error", startTimeline, { once: true });
+      loadTimer = window.setTimeout(startTimeline, landingMotion.imageFallback * 1000);
+    } else {
+      startTimeline();
+    }
+
+    if ("IntersectionObserver" in window) {
+      observer = new IntersectionObserver(([entry]) => {
+        if (!entry) return;
+        if (!entry.isIntersecting) {
+          if (played) leftViewport = true;
+        } else if (played && leftViewport) {
+          leftViewport = false;
+          timeline?.play("headline");
+        }
+      }, { threshold: 0.1 });
+      observer.observe(frame);
+    }
+
+    const canParallax = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const onMove = (event) => {
+      if (!canParallax || !bento) return;
+      const rect = bento.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width - 0.5;
+      const y = (event.clientY - rect.top) / rect.height - 0.5;
+      if (cards.length) gsap.to(cards, { rotateY: x * landingMotion.maxTilt, rotateX: y * -landingMotion.maxTilt, transformPerspective: 900, duration: landingMotion.duration.hover, ease: landingMotion.ease.reveal, overwrite: true });
+      if (imageParallaxTarget) gsap.to(imageParallaxTarget, { x: x * landingMotion.parallax, y: y * landingMotion.parallax, duration: landingMotion.duration.hover, ease: landingMotion.ease.reveal, overwrite: true });
+    };
+    const onLeave = () => {
+      if (cards.length) gsap.to(cards, { rotateX: 0, rotateY: 0, duration: landingMotion.duration.reset, ease: landingMotion.ease.reset, overwrite: true });
+      if (imageParallaxTarget) gsap.to(imageParallaxTarget, { x: 0, y: 0, duration: landingMotion.duration.reset, ease: landingMotion.ease.reset, overwrite: true });
+    };
+    bento?.addEventListener("pointermove", onMove);
+    bento?.addEventListener("pointerleave", onLeave);
+
+    return () => {
+      window.clearTimeout(loadTimer);
+      cleanPhotoListeners();
+      observer?.disconnect();
+      bento?.removeEventListener("pointermove", onMove);
+      bento?.removeEventListener("pointerleave", onLeave);
+      timeline?.kill();
+      context.revert();
+    };
   }, [splashVisible, isRTL]);
 
   useEffect(() => {
@@ -214,12 +247,15 @@ export default function Home() {
     const fade = parseFloat(getComputedStyle(html).getPropertyValue("--motion-splash-fade")) || 280;
     const latestHideAt = startedAt + Math.max(SPLASH_MIN_MS, SPLASH_MAX_MS - fade);
     let hideTimer;
+    let finishTimer;
     let leaving = false;
 
     const dismiss = () => {
       if (leaving) return;
       leaving = true;
       setSplashLeaving(true);
+      // transitionend is not guaranteed (for example after HMR or a style change).
+      finishTimer = window.setTimeout(completeSplash, fade + 120);
     };
     let pageReadyAt = document.readyState === "complete" ? startedAt : null;
     const scheduleHide = () => {
@@ -240,20 +276,14 @@ export default function Home() {
 
     return () => {
       window.clearTimeout(hideTimer);
+      window.clearTimeout(finishTimer);
       window.removeEventListener("load", onReady);
     };
-  }, [splashVisible]);
+  }, [splashVisible, completeSplash]);
 
   const finishSplash = (event) => {
-    if (event.target !== event.currentTarget || event.propertyName !== "opacity") return;
-    setSplashVisible(false);
-    document.documentElement.classList.remove("splash-active");
-    try {
-      sessionStorage.setItem("deja-splash-seen", "true");
-    } catch {
-      // Storage can be unavailable; keep the splash behavior graceful.
-    }
-    document.dispatchEvent(new Event("deja:splash-ended"));
+    if (event && (event.target !== event.currentTarget || event.propertyName !== "opacity")) return;
+    completeSplash();
   };
 
   // One unique representative product per category, fetched live.

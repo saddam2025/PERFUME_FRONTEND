@@ -51,6 +51,7 @@ export default function Navbar() {
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchRef = useRef(null);
+  const mobileSearchToggleRef = useRef(null);
   const mobileMenuRef = useRef(null);
   const mobileMenuToggleRef = useRef(null);
   const ctaRef = useRef(null);
@@ -85,6 +86,18 @@ export default function Navbar() {
 
   useEffect(() => {
     if (mobileSearchOpen) searchRef.current?.querySelector("input")?.focus();
+  }, [mobileSearchOpen]);
+
+  useEffect(() => {
+    if (!mobileSearchOpen) return undefined;
+    const closeSearchOnOutsidePointer = (event) => {
+      if (searchRef.current?.contains(event.target) || mobileSearchToggleRef.current?.contains(event.target)) return;
+      suggestionController.current?.abort();
+      setSuggestionsOpen(false);
+      setMobileSearchOpen(false);
+    };
+    document.addEventListener("pointerdown", closeSearchOnOutsidePointer);
+    return () => document.removeEventListener("pointerdown", closeSearchOnOutsidePointer);
   }, [mobileSearchOpen]);
 
   useEffect(() => {
@@ -234,7 +247,7 @@ export default function Navbar() {
             <span>{locale === "en" ? "AR" : "EN"}</span>
           </button>
 
-          {isManagementRoute && <button type="button" onClick={() => setMobileSearchOpen((open) => !open)} className="order-2 flex h-9 w-9 shrink-0 items-center justify-center text-ink lg:hidden" aria-label={t("navbar.search")} aria-expanded={mobileSearchOpen}>
+          {isManagementRoute && <button ref={mobileSearchToggleRef} type="button" onClick={() => setMobileSearchOpen((open) => !open)} className="order-2 flex h-9 w-9 shrink-0 items-center justify-center text-ink lg:hidden" aria-label={t("navbar.search")} aria-expanded={mobileSearchOpen}>
             {mobileSearchOpen ? <X size={19} /> : <Search size={19} />}
           </button>}
 
