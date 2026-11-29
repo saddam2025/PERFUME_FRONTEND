@@ -374,7 +374,7 @@ export default function Home() {
       </section>
 
       {/* Existing campaign carousel retained below the new landing composition. */}
-      <section className="mx-auto mt-10 box-border h-[clamp(300px,48vh,620px)] w-[calc(100%-20px)] max-w-[1680px] rounded-[18px] border-[3px] border-[#111] bg-white p-[5px] sm:h-[clamp(380px,62vh,760px)] sm:w-[calc(100%-40px)] sm:rounded-[30px] sm:border-[6px] sm:p-3 lg:p-5" data-motion-hero aria-roledescription="carousel" aria-label={locale === "ar" ? "عطور مميزة" : "Featured fragrances"}>
+      <section className={`campaign-section-fade mx-auto mt-10 box-border h-[clamp(300px,48vh,620px)] w-[calc(100%-20px)] max-w-[1680px] rounded-[18px] border-[3px] border-[#111] bg-white p-[5px] sm:h-[clamp(380px,62vh,760px)] sm:w-[calc(100%-40px)] sm:rounded-[30px] sm:border-[6px] sm:p-3 lg:p-5${splashVisible ? "" : " is-entering"}`} data-motion-hero aria-roledescription="carousel" aria-label={locale === "ar" ? "عطور مميزة" : "Featured fragrances"}>
         <div dir={isRTL ? "rtl" : "ltr"} className="relative isolate h-full min-h-0 w-full overflow-hidden rounded-[12px] bg-[#171615] text-white sm:rounded-[22px]">
         {slides.length ? slides.map((product, index) => <div key={product._id || product.id || index} className={"absolute inset-0 transition-opacity duration-700 " + (index === activeSlide ? "opacity-100" : "pointer-events-none opacity-0")} aria-hidden={index !== activeSlide}>
           {isVideoAsset(product.image)
