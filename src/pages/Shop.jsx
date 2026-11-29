@@ -124,14 +124,14 @@ export default function Shop() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className="flex flex-col gap-1 border-b border-line pb-6">
+      <header className="network-layer mb-8 flex flex-col gap-1 p-6 sm:p-8">
         <h1 data-motion-reveal className="font-display text-3xl font-extrabold tracking-tightest sm:text-4xl">
           {t("shop.title")}
         </h1>
         <p className="text-sm text-slate">
           {t("shop.resultsCount", { count: totalResults })}
         </p>
-      </div>
+      </header>
 
       <div className="mt-8 flex flex-col gap-10 lg:flex-row lg:gap-10">
         <aside className="hidden w-64 shrink-0 lg:block">
@@ -144,7 +144,7 @@ export default function Shop() {
         </aside>
 
         <div className="flex-1">
-          <div className="mb-4 flex items-center justify-between gap-4">
+          <div className="network-layer-soft mb-4 flex items-center justify-between gap-4 p-3">
             <button
               type="button"
               data-motion-interactive

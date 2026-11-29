@@ -5,10 +5,10 @@ import api from "../../api/axios";
 
 function FilterGroup({ title, children }) {
   return (
-    <div className="border-b border-line py-6 first:pt-0">
+    <section className="network-layer-soft p-4">
       <h3 className="label-tracked mb-4 text-ink">{title}</h3>
       {children}
-    </div>
+    </section>
   );
 }
 
@@ -58,8 +58,8 @@ export default function FilterSidebar({ searchParams, updateFilter, batchUpdateF
   const visibleNotes = options.notes.filter((note) => note.toLowerCase().includes(notesSearch.trim().toLowerCase()));
 
   return (
-    <div className="flex flex-col">
-      <div className="flex items-center justify-between pb-5">
+    <div className="flex flex-col gap-3">
+      <div className="network-layer flex items-center justify-between p-4">
         <h2 className="label-tracked text-ink">{t("shop.filters")}</h2>
         <button type="button" data-motion-interactive onClick={onClear} className="text-xs font-medium text-slate underline-offset-2 hover:text-ink hover:underline">
           {t("shop.clearAll")}

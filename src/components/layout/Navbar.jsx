@@ -6,7 +6,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
 import { cn } from "../../lib/cn";
-import logo from "../../assets/logo.png";
+import logo from "../../assets/serb-logo.png";
 import api from "../../api/axios";
 import { getSecondaryLink } from "../../lib/navigation";
 
@@ -160,15 +160,15 @@ export default function Navbar() {
           {!logoError ? (
             <img
               src={logo}
-              alt="DEJA FRAGRANCES"
-              className="h-9 w-auto max-w-32 object-contain lg:h-12 lg:max-w-44"
+              alt="SERB سِرب"
+              className="h-9 w-9 object-contain lg:h-12 lg:w-12"
               onError={() => setLogoError(true)}
               onLoad={(e) => {
                 if (e.currentTarget.naturalWidth <= 1) setLogoError(true);
               }}
             />
           ) : (
-            <span className="font-display text-sm font-semibold tracking-tightest">DEJA FRAGRANCES</span>
+            <span className="font-display text-sm font-semibold tracking-tightest">SERB FRACRANCES</span>
           )}
         </Link>
 
@@ -280,3 +280,4 @@ export default function Navbar() {
     </header>
   );
 }
+

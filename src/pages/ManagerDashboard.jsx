@@ -46,8 +46,8 @@ function TabButton({ active, onClick, icon: Icon, label }) {
       type="button"
       onClick={onClick}
       className={cn(
-        "flex items-center gap-2 border-b-2 px-1 py-3 text-sm font-semibold transition-colors whitespace-nowrap",
-        active ? "border-ink text-ink" : "border-transparent text-slate hover:text-ink"
+        "flex items-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition-colors whitespace-nowrap",
+        active ? "border-ink bg-ink text-white" : "network-layer-soft text-slate hover:bg-white/90 hover:text-ink"
       )}
     >
       <Icon size={16} strokeWidth={1.75} />
@@ -120,7 +120,7 @@ function OrdersTab() {
 
   if (loading) {
     return (
-      <div className="py-8 text-center text-sm text-slate animate-pulse">
+      <div className="network-layer py-8 text-center text-sm text-slate animate-pulse">
         {locale === "ar" ? "جاري تحميل الطلبات..." : "Loading orders..."}
       </div>
     );
@@ -128,7 +128,7 @@ function OrdersTab() {
 
   if (error) {
     return (
-      <div className="py-8 text-center text-sm font-medium text-red-700 bg-red-50 border border-red-200 p-4">
+      <div className="network-layer border-red-200 bg-red-50/85 py-8 p-4 text-center text-sm font-medium text-red-700">
         {error}
       </div>
     );
@@ -136,12 +136,12 @@ function OrdersTab() {
 
   if (orders.length === 0) {
     return (
-      <div>
-      <label className="mb-4 flex items-center gap-2 text-sm text-slate">
+      <div className="space-y-4">
+      <label className="network-layer-soft flex items-center gap-2 p-4 text-sm text-slate">
         <input type="checkbox" checked={withPromotions} onChange={(event) => setWithPromotions(event.target.checked)} />
         {locale === "ar" ? "الطلبات التي تحتوي على عروض فقط" : "Orders with promotions"}
       </label>
-      <p className="border border-dashed border-line p-8 text-center text-sm text-slate">
+      <p className="network-layer p-8 text-center text-sm text-slate">
         {locale === "ar" ? "لا توجد طلبات مطابقة." : "No matching orders."}
       </p>
       </div>
@@ -150,14 +150,15 @@ function OrdersTab() {
 
   return (
     <>
-    <label className="mb-4 flex items-center gap-2 text-sm text-slate">
+    <label className="network-layer-soft mb-4 flex items-center gap-2 p-4 text-sm text-slate">
       <input type="checkbox" checked={withPromotions} onChange={(event) => setWithPromotions(event.target.checked)} />
       {locale === "ar" ? "الطلبات التي تحتوي على عروض فقط" : "Orders with promotions"}
     </label>
-    <div className="overflow-x-auto border border-line">
+    <div className="network-layer overflow-hidden">
+    <div className="overflow-x-auto">
       <table className="w-full min-w-[880px] text-start">
         <thead>
-          <tr className="border-b border-line bg-paper-dim">
+          <tr className="border-b border-line bg-[#f1efeb]/80">
             <th className="w-10 px-4 py-3"></th>
             <th className="label-tracked px-4 py-3 text-start text-slate">{t("admin.orderId")}</th>
             <th className="label-tracked px-4 py-3 text-start text-slate">{t("admin.customer")}</th>
@@ -175,7 +176,7 @@ function OrdersTab() {
 
             return (
               <React.Fragment key={order._id}>
-                <tr className="border-b border-line last:border-0 hover:bg-paper-dim/50 transition-colors">
+                <tr className="border-b border-line bg-white/45 last:border-0 hover:bg-white/80 transition-colors">
                   <td className="px-4 py-3">
                     <button onClick={() => toggleExpand(order._id)} className="text-slate hover:text-ink">
                       {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
@@ -297,6 +298,7 @@ function OrdersTab() {
           })}
         </tbody>
       </table>
+    </div>
     </div>
     </>
   );
@@ -1712,7 +1714,7 @@ export default function ManagerDashboard() {
       </div>
     ) :
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="network-layer flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-7">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tightest text-ink sm:text-3xl">
             {t("admin.dashboardTitle")}
@@ -1731,7 +1733,7 @@ export default function ManagerDashboard() {
         )}
       </div>
 
-      <div className="mt-6 flex gap-6 overflow-x-auto border-b border-line">
+      <div className="mt-5 flex gap-2 overflow-x-auto py-1">
         <TabButton
           active={activeTab === TABS.ORDERS}
           onClick={() => setActiveTab(TABS.ORDERS)}

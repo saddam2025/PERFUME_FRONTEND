@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
-import logo from "../../assets/logo.png";
+import logo from "../../assets/serb-logo.png";
 
 export default function Footer() {
   const { t, locale } = useLanguage();
@@ -21,11 +21,11 @@ export default function Footer() {
   const linkStyle = "whitespace-nowrap transition-colors hover:text-ink";
 
   return (
-    <footer className="border-t border-line bg-paper text-ink" dir={isArabic ? "rtl" : "ltr"}>
+    <footer className="border-t border-line bg-white/55 text-ink backdrop-blur-sm" dir={isArabic ? "rtl" : "ltr"}>
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-2">
-          <img src={logo} alt="DEJA FRAGRANCES" className="h-7 w-auto max-w-24 shrink-0 object-contain" />
-          <span className="max-w-40 text-[11px] text-slate">{t("footer.tagline")}</span>
+          <img src={logo} alt="SERB سِرب" className="h-8 w-8 shrink-0 object-contain" />
+          <span className="max-w-40 text-[11px] text-slate">{locale === "ar" ? "سِرب · إحساس وشخصية تسيب أثر." : "SERB FRACRANCES · A feeling that leaves an impression."}</span>
         </div>
 
         <div className="flex min-w-0 items-center gap-2">
@@ -56,3 +56,5 @@ export default function Footer() {
     </footer>
   );
 }
+
+

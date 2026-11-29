@@ -15,7 +15,7 @@ export default function Contact() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-16 sm:px-6" dir={locale === "ar" ? "rtl" : "ltr"}>
-      <div className="border border-line bg-paper p-6 sm:p-8">
+      <div className="network-layer p-6 sm:p-8">
         <h1 className="font-display text-xl font-bold uppercase tracking-wider text-ink mb-2">
           {t("contact.title")}
         </h1>
@@ -36,7 +36,7 @@ export default function Contact() {
             </label>
             <input
               type="text"
-              className="w-full border border-line bg-paper px-3 py-2 text-sm focus:border-ink outline-none"
+              className="w-full rounded-lg border border-line bg-white/75 px-3 py-2 text-sm focus:border-ink outline-none"
               value={formData.fullName}
               onChange={(e) => setFormData(prev => ({ ...prev, fullName: e.target.value }))}
               required
@@ -49,7 +49,7 @@ export default function Contact() {
             </label>
             <input
               type="email"
-              className="w-full border border-line bg-paper px-3 py-2 text-sm focus:border-ink outline-none"
+              className="w-full rounded-lg border border-line bg-white/75 px-3 py-2 text-sm focus:border-ink outline-none"
               value={formData.email}
               onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
               required
@@ -62,7 +62,7 @@ export default function Contact() {
             </label>
             <textarea
               rows="4"
-              className="w-full border border-line bg-paper px-3 py-2 text-sm focus:border-ink outline-none resize-none"
+              className="w-full rounded-lg border border-line bg-white/75 px-3 py-2 text-sm focus:border-ink outline-none resize-none"
               value={formData.message}
               onChange={(e) => setFormData(prev => ({ ...prev, message: e.target.value }))}
               required
@@ -77,10 +77,6 @@ export default function Contact() {
           </button>
         </form>
 
-        <div className="mt-8 pt-6 border-t border-line text-xs text-slate space-y-1">
-          <p><strong>{t("contact.emailInfoLabel")}</strong> support@toronto.com</p>
-          <p><strong>{t("contact.hqInfoLabel")}</strong> {t("contact.hqValue")}</p>
-        </div>
       </div>
     </div>
   );

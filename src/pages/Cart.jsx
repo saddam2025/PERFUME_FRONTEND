@@ -24,7 +24,7 @@ function CartLineItem({ item }) {
     <div className="flex gap-4 border-b border-line py-5 sm:gap-5">
       <div
         className="h-24 w-20 shrink-0 border border-line sm:h-28 sm:w-24"
-      >{product.imageUrls?.[0] && <img src={`${(import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api").replace("/api", "")}${product.imageUrls[0]}`} alt={name} className="h-full w-full object-cover" />}</div>
+      >{product.imageUrls?.[0] && <img src={`${(import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:5000/api" : "")).replace(/\/api\/?$/, "")}${product.imageUrls[0]}`} alt={name} className="h-full w-full object-cover" />}</div>
 
       <div className="flex flex-1 flex-col">
         <div className="flex items-start justify-between gap-3">
@@ -103,7 +103,7 @@ function OrderSummary() {
   };
 
   return (
-    <div className="border border-line p-5 sm:p-6">
+    <div className="network-layer p-5 sm:p-6">
       <h2 className="label-tracked text-ink">{t("cart.orderSummary")}</h2>
 
       {/* Coupon / Affiliate code */}
@@ -215,7 +215,8 @@ export default function Cart() {
 
   if (items.length === 0) {
     return (
-      <div className="mx-auto flex max-w-3xl flex-col items-center px-4 py-24 text-center sm:px-6">
+      <div className="flex min-h-full w-full flex-1 items-center justify-center px-4 py-8">
+      <div className="network-layer mx-auto flex w-full max-w-2xl flex-col items-center px-5 py-10 text-center sm:px-8 sm:py-12">
         <div className="flex h-16 w-16 items-center justify-center rounded-full border border-line">
           <ShoppingBag size={26} strokeWidth={1.5} className="text-slate" />
         </div>
@@ -231,12 +232,13 @@ export default function Cart() {
           <ArrowIcon size={15} strokeWidth={2} />
         </Link>
       </div>
+      </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className="border-b border-line pb-6">
+      <div className="network-layer px-5 py-5 sm:px-7">
         <h1 className="font-display text-3xl font-extrabold tracking-tightest sm:text-4xl">
           {t("cart.title")}
         </h1>
@@ -245,7 +247,7 @@ export default function Cart() {
 
       <div className="mt-8 flex flex-col gap-10 lg:flex-row lg:gap-10">
         {/* Items */}
-        <div className="flex-1">
+        <div className="network-layer flex-1 px-5 sm:px-7">
           <div className="flex flex-col">
             {items.map((item, idx) => (
               <CartLineItem key={idx} item={item} showPromotionControls={items.findIndex((candidate) => String(candidate.product._id || candidate.product.id) === String(item.product._id || item.product.id)) === idx} />

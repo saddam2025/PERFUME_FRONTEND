@@ -131,7 +131,7 @@ export default function AffiliateJoin() {
   const renderApplySection = () => {
     if (submitted) {
       return (
-        <div className="flex flex-col items-center border border-line p-10 text-center">
+        <div className="flex flex-col items-center p-4 text-center sm:p-6">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-ink">
             <Check size={24} strokeWidth={2.5} className="text-paper" />
           </div>
@@ -148,7 +148,7 @@ export default function AffiliateJoin() {
 
     if (!isAuthenticated) {
       return (
-        <div className="flex flex-col items-center border border-line p-10 text-center">
+        <div className="flex flex-col items-center p-4 text-center sm:p-6">
           <h2 className="font-display text-2xl font-extrabold tracking-tightest">
             {t("affiliate.loginRequiredTitle")}
           </h2>
@@ -162,7 +162,7 @@ export default function AffiliateJoin() {
 
     if (role === "Affiliate") {
       return (
-        <div className="flex flex-col items-center border border-line p-10 text-center">
+        <div className="flex flex-col items-center p-4 text-center sm:p-6">
           <h2 className="font-display text-2xl font-extrabold tracking-tightest">
             {t("affiliate.alreadyAffiliateTitle")}
           </h2>
@@ -179,7 +179,7 @@ export default function AffiliateJoin() {
 
     if (role !== "Customer") {
       return (
-        <div className="flex flex-col items-center border border-line p-10 text-center">
+        <div className="flex flex-col items-center p-4 text-center sm:p-6">
           <h2 className="font-display text-2xl font-extrabold tracking-tightest">
             {t("admin.restrictedTitle")}
           </h2>
@@ -208,7 +208,7 @@ export default function AffiliateJoin() {
               value={form.fullName}
               onChange={handleChange("fullName")}
               className={cn(
-                "w-full border bg-paper px-3 py-2.5 text-sm text-ink focus:border-ink",
+                "w-full rounded-lg border bg-white/75 px-3 py-2.5 text-sm text-ink focus:border-ink",
                 errors.fullName ? "border-red-700" : "border-line"
               )}
             />
@@ -220,7 +220,7 @@ export default function AffiliateJoin() {
               value={form.email}
               onChange={handleChange("email")}
               className={cn(
-                "w-full border bg-paper px-3 py-2.5 text-sm text-ink focus:border-ink",
+                "w-full rounded-lg border bg-white/75 px-3 py-2.5 text-sm text-ink focus:border-ink",
                 errors.email ? "border-red-700" : "border-line"
               )}
             />
@@ -232,7 +232,7 @@ export default function AffiliateJoin() {
               value={form.phone}
               onChange={handleChange("phone")}
               className={cn(
-                "w-full border bg-paper px-3 py-2.5 text-sm text-ink focus:border-ink",
+                "w-full rounded-lg border bg-white/75 px-3 py-2.5 text-sm text-ink focus:border-ink",
                 errors.phone ? "border-red-700" : "border-line"
               )}
             />
@@ -249,7 +249,7 @@ export default function AffiliateJoin() {
               onChange={handleChange("proposedCode")}
               placeholder="DEJA10"
               className={cn(
-                "w-full border bg-paper px-3 py-2.5 text-sm uppercase text-ink placeholder:normal-case placeholder:text-slate-light focus:border-ink",
+                "w-full rounded-lg border bg-white/75 px-3 py-2.5 text-sm uppercase text-ink placeholder:normal-case placeholder:text-slate-light focus:border-ink",
                 errors.proposedCode ? "border-red-700" : "border-line"
               )}
             />
@@ -264,7 +264,7 @@ export default function AffiliateJoin() {
               value={form.paymentInfo}
               onChange={handlePaymentMethodChange}
               className={cn(
-                "w-full border bg-paper px-3 py-2.5 text-sm text-ink focus:border-ink",
+                "w-full rounded-lg border bg-white/75 px-3 py-2.5 text-sm text-ink focus:border-ink",
                 errors.paymentInfo ? "border-red-700" : "border-line"
               )}
             >
@@ -289,7 +289,7 @@ export default function AffiliateJoin() {
                 onChange={handleChange("paymentAccountNumber")}
                 placeholder={t(selectedMethod.accountLabelKey)}
                 className={cn(
-                  "w-full border bg-paper px-3 py-2.5 text-sm text-ink focus:border-ink",
+                  "w-full rounded-lg border bg-white/75 px-3 py-2.5 text-sm text-ink focus:border-ink",
                   errors.paymentAccountNumber ? "border-red-700" : "border-line"
                 )}
               />
@@ -302,7 +302,7 @@ export default function AffiliateJoin() {
               value={form.audienceLink}
               onChange={handleChange("audienceLink")}
               className={cn(
-                "w-full border bg-paper px-3 py-2.5 text-sm text-ink focus:border-ink",
+                "w-full rounded-lg border bg-white/75 px-3 py-2.5 text-sm text-ink focus:border-ink",
                 errors.audienceLink ? "border-red-700" : "border-line"
               )}
             />
@@ -311,7 +311,7 @@ export default function AffiliateJoin() {
           <button
             type="submit"
             disabled={submitting}
-            className="mt-2 flex items-center justify-center gap-2 bg-ink py-3.5 text-sm font-semibold uppercase tracking-wide text-paper transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-2 flex items-center justify-center gap-2 rounded-full bg-ink py-3.5 text-sm font-semibold uppercase tracking-wide text-paper transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {t("affiliate.submit")}
           </button>
@@ -321,10 +321,10 @@ export default function AffiliateJoin() {
   };
 
   return (
-    <div>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:gap-7 sm:px-6 sm:py-10 lg:px-8">
      {/* Hero / marketing section */}
-      <section className="border-b border-line">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+      <section className="network-layer px-5 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-14">
+        <div className="max-w-4xl">
           <p className="label-tracked text-accent-deep">{t("affiliate.eyebrow")}</p>
           <h1 className="font-display mt-4 max-w-2xl text-4xl font-black leading-[0.95] tracking-tightest sm:text-5xl lg:text-6xl">
             {t("affiliate.title")}
@@ -336,7 +336,7 @@ export default function AffiliateJoin() {
           {/* Fixed Link Section */}
           <a
             href="#apply"
-            className="mt-7 inline-flex items-center gap-2 bg-ink px-7 py-3.5 text-sm font-semibold text-paper transition-opacity hover:opacity-85"
+            className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-7 py-3.5 text-sm font-semibold text-paper transition-opacity hover:opacity-85"
           >
             {t("affiliate.joinCta")}
             <ArrowIcon size={16} strokeWidth={2} />
@@ -345,15 +345,17 @@ export default function AffiliateJoin() {
       </section>
 
       {/* How it works */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-        <h2 className="label-tracked text-ink">{t("affiliate.howItWorks")}</h2>
-        <div className="mt-6 grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-6">
+      <section>
+        <h2 className="network-layer-soft mb-4 inline-flex px-5 py-3 label-tracked text-ink">{t("affiliate.howItWorks")}</h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
           {steps.map((step, idx) => {
             const Icon = step.icon;
             return (
-              <div key={idx} className="border-t border-line pt-5">
+              <div key={idx} className="network-layer min-h-40 p-5 sm:p-6">
                 <div className="flex items-center gap-3">
-                  <Icon size={18} strokeWidth={1.75} className="text-accent-deep" />
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-white/70">
+                    <Icon size={18} strokeWidth={1.75} className="text-accent-deep" />
+                  </span>
                   <h3 className="font-display text-lg font-bold tracking-tightest">{step.title}</h3>
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-slate">{step.body}</p>
@@ -364,14 +366,13 @@ export default function AffiliateJoin() {
       </section>
 
       {/* Benefits */}
-      <section className="border-y border-line bg-paper-dim">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-          <h2 className="font-display text-2xl font-extrabold tracking-tightest sm:text-3xl">
+      <section>
+          <h2 className="network-layer mb-4 px-5 py-4 font-display text-2xl font-extrabold tracking-tightest sm:px-7 sm:py-5 sm:text-3xl">
             {t("affiliate.benefitsTitle")}
           </h2>
-          <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
             {benefits.map((benefit, idx) => (
-              <li key={idx} className="flex items-start gap-3">
+              <li key={idx} className="network-layer-soft flex items-start gap-3 p-4 sm:p-5">
                 <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink">
                   <Check size={12} strokeWidth={2.5} className="text-paper" />
                 </span>
@@ -379,11 +380,10 @@ export default function AffiliateJoin() {
               </li>
             ))}
           </ul>
-        </div>
       </section>
 
       {/* Application form */}
-      <section id="apply" className="mx-auto max-w-2xl px-4 py-16 sm:px-6 sm:py-20">
+      <section id="apply" className="network-layer mx-auto w-full max-w-2xl scroll-mt-24 p-5 sm:p-8">
         {renderApplySection()}
       </section>
     </div>

@@ -1,16 +1,37 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { gsap } from "gsap";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowLeft, Users, ChevronLeft, ChevronRight } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import api from "../api/axios";
 import { mapApiProductToUiProduct } from "../lib/productHelpers";
 import ProductCard from "../components/product/ProductCard";
-import logo from "../assets/logo.png";
+import logo from "../assets/serb-logo.png";
 import NotchedCard from "../components/home/NotchedCard";
+import { landingMotion } from "../constants/landingMotion";
+import { BENTO_WHITE_MASK_PATH } from "../constants/bentoGeometry";
+import menCategoryImage from "../assets/category-men.png";
+import womenCategoryImage from "../assets/category-women.png";
+import kidsCategoryImage from "../assets/category-kids.png";
 
 const SPLASH_MIN_MS = 3000;
 const SPLASH_MAX_MS = 3500;
-const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "");
+const API_ORIGIN = (api.defaults.baseURL || "").replace(/\/api\/?$/, "");
+const isVideoAsset = (src) => /\.(?:mp4|webm)(?:[?#]|$)/i.test(String(src || ""));
+const DEFAULT_FRAGRANCE_FAMILIES = [
+  { key: "floral", en: "Floral", ar: "الزهرية", art: "floral" },
+  { key: "fruity", en: "Fruity", ar: "الفاكهية", art: "fruity" },
+  { key: "gourmand", en: "Gourmand", ar: "الجورماند", art: "gourmand" },
+  { key: "citrus", en: "Citrus", ar: "الحمضيات", art: "citrus" },
+  { key: "spicy", en: "Spicy", ar: "التوابل", art: "spicy" },
+  { key: "aquatic", en: "Aquatic / Marine", ar: "المائية / البحرية", art: "aquatic" },
+  { key: "aromatic", en: "Aromatic / Herbal", ar: "العشبية / الأروماتيك", art: "aromatic" },
+  { key: "sweet", en: "Sweet", ar: "الحلوة", art: "sweet" },
+  { key: "leather", en: "Leather", ar: "الجلدية", art: "leather" },
+  { key: "powdery", en: "Powdery", ar: "البودرية", art: "powdery" },
+  { key: "oud", en: "Oud / Arabian", ar: "العود / العربية", art: "oud" },
+  { key: "chypre", en: "Chypre", ar: "الشيبر", art: "chypre" },
+];
 
 export default function Home() {
   const { t, isRTL, locale } = useLanguage();
@@ -20,23 +41,152 @@ export default function Home() {
   const [newArrivals, setNewArrivals] = useState([]);
   const [slides, setSlides] = useState([]);
   const [fragranceTypes, setFragranceTypes] = useState([]);
-  const [categoryCards, setCategoryCards] = useState([]);
+  const [landingImage, setLandingImage] = useState("");
+  const [landingImageLoaded, setLandingImageLoaded] = useState(false);
+  const [landingImageFailed, setLandingImageFailed] = useState(false);
+  const [landingImageRatio, setLandingImageRatio] = useState(2);
   const [activeSlide, setActiveSlide] = useState(0);
+  const [activeGender, setActiveGender] = useState("men");
   const [splashVisible, setSplashVisible] = useState(() => document.documentElement.classList.contains("splash-active"));
   const [splashLeaving, setSplashLeaving] = useState(false);
-  const visibleFragranceTypes = fragranceTypes
-    .filter((type) => type.isActive !== false)
-    .map((type) => {
-      const savedName = (locale === "ar" ? type.nameAr : type.nameEn)?.trim();
-      const translatedName = t(`home.${type.key}`);
-      const savedIsInternalKey = savedName?.toLocaleLowerCase() === String(type.key || "").toLocaleLowerCase();
-      const name = (savedName && !savedIsInternalKey ? savedName : "") || (translatedName !== `home.${type.key}` ? translatedName : "");
-      return { ...type, displayName: name };
-    })
-    .filter((type) => type.displayName)
-    .sort((a, b) => a.order - b.order);
+  const visibleFragranceTypes = [
+    ...DEFAULT_FRAGRANCE_FAMILIES.map((family) => {
+      const saved = fragranceTypes.find((type) => String(type.key).toLowerCase() === family.key);
+      if (saved?.isActive === false) return null;
+      return {
+        ...family,
+        ...saved,
+        key: family.key,
+        displayName: locale === "ar" ? family.ar : family.en,
+        imageUrl: saved?.imageUrl || "",
+      };
+    }).filter(Boolean),
+    ...fragranceTypes
+      .filter((type) => type.isActive !== false && !DEFAULT_FRAGRANCE_FAMILIES.some((family) => family.key === String(type.key).toLowerCase()))
+      .map((type) => {
+        const savedName = (locale === "ar" ? type.nameAr : type.nameEn)?.trim();
+        const translatedName = t(`home.${type.key}`);
+        const savedIsInternalKey = savedName?.toLocaleLowerCase() === String(type.key || "").toLocaleLowerCase();
+        return { ...type, displayName: (savedName && !savedIsInternalKey ? savedName : "") || (translatedName !== `home.${type.key}` ? translatedName : ""), art: "floral" };
+      }).filter((type) => type.displayName),
+  ];
 
   const splashStartedAtRef = useRef(null);
+
+  useEffect(() => {
+    const cards = [...document.querySelectorAll("[data-gender-section]")];
+    if (!cards.length) return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting);
+      if (!visible.length) return;
+      const centered = visible.reduce((best, entry) => {
+        const distance = Math.hypot(
+          entry.boundingClientRect.left + entry.boundingClientRect.width / 2 - window.innerWidth / 2,
+          entry.boundingClientRect.top + entry.boundingClientRect.height / 2 - window.innerHeight / 2
+        );
+        const bestDistance = Math.hypot(
+          best.boundingClientRect.left + best.boundingClientRect.width / 2 - window.innerWidth / 2,
+          best.boundingClientRect.top + best.boundingClientRect.height / 2 - window.innerHeight / 2
+        );
+        return distance < bestDistance ? entry : best;
+      });
+      setActiveGender(centered.target.dataset.genderSection);
+    }, { rootMargin: "-35% 0px -35% 0px", threshold: 0 });
+    cards.forEach((card) => observer.observe(card));
+    return () => observer.disconnect();
+  }, []);
+
+  const genderSections = [
+    { key: "men", title: t("shop.genderOptions.men"), image: menCategoryImage, to: "/shop?gender=men", description: locale === "ar" ? "اكتشف اختياراتنا الرجالية" : "Explore our fragrances for him." },
+    { key: "women", title: t("shop.genderOptions.women"), image: womenCategoryImage, to: "/shop?gender=women", description: locale === "ar" ? "روائح تعبّر عن حضورك" : "Find a scent that feels like you." },
+    { key: "kids", title: t("home.categoryKids"), image: kidsCategoryImage, to: "/shop", description: locale === "ar" ? "عطور لطيفة للصغار" : "Gentle fragrance picks for little ones." },
+  ];
+
+  useLayoutEffect(() => {
+    if (splashVisible) return undefined;
+    const frame = document.querySelector(".landing-frame");
+    const navbar = document.querySelector(".site-navbar");
+    const headline = frame?.querySelector(".landing-headline");
+    const bento = frame?.querySelector(".landing-bento");
+    const cards = bento ? [...bento.querySelectorAll(".bento-card")] : [];
+    const imageLayer = bento?.querySelector(".landing-image-layer");
+    const visualLayer = bento?.querySelector(".bento-visual-layer");
+    const photo = bento?.querySelector(".landing-photo");
+    const imageMask = bento?.querySelector(".bento-image-mask");
+    const imageSlices = bento ? [...bento.querySelectorAll(".bento-image-slice")] : [];
+    const textItems = bento ? [
+      bento.querySelector(".bento-copy-content .label-tracked"),
+      bento.querySelector(".bento-copy-content h1"),
+      bento.querySelector(".bento-copy-content > p:not(.label-tracked)"),
+      ...bento.querySelectorAll(".bento-copy-actions > *"),
+    ].filter(Boolean) : [];
+    if (!frame || !navbar || !headline || !cards.length || !imageLayer || !visualLayer || !imageMask || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+
+    let timeline;
+    let loadTimer;
+    let removePhotoListeners = () => {};
+    const ctx = gsap.context(() => {
+      gsap.set(frame, { opacity: landingMotion.opacity.hidden });
+      gsap.set(navbar, { opacity: landingMotion.opacity.hidden, y: landingMotion.position.navbarStart });
+      gsap.set(headline, { clipPath: "inset(0 0 100% 0)", y: landingMotion.distance });
+      gsap.set(visualLayer, { opacity: landingMotion.opacity.hidden, scale: landingMotion.imageScale, transformOrigin: "50% 50%" });
+      gsap.set(textItems, { opacity: landingMotion.opacity.hidden, y: landingMotion.textDistance });
+      timeline = gsap.timeline({ paused: true });
+      timeline.to(frame, { opacity: landingMotion.opacity.visible, duration: landingMotion.duration.frame, ease: landingMotion.ease.enter })
+        .to(navbar, { opacity: landingMotion.opacity.visible, y: landingMotion.position.settled, duration: landingMotion.duration.navbar, ease: landingMotion.ease.enter }, `-=${landingMotion.overlap.navbar}`)
+        .to(headline, { clipPath: "inset(0 0 0% 0)", y: landingMotion.position.settled, duration: landingMotion.duration.headline, ease: landingMotion.ease.enter }, `-=${landingMotion.overlap.headline}`)
+        .addLabel("bentoImage")
+        .to(visualLayer, { opacity: landingMotion.opacity.visible, scale: landingMotion.imageScaleEnd, duration: landingMotion.duration.image, ease: landingMotion.ease.image }, "bentoImage")
+        .to(textItems, { opacity: landingMotion.opacity.visible, y: landingMotion.position.settled, duration: landingMotion.duration.text, ease: landingMotion.ease.text, stagger: landingMotion.stagger }, `bentoImage+=${landingMotion.textDelay}`);
+
+      let waitingForPhoto = false;
+      removePhotoListeners = () => {
+        if (!photo || !waitingForPhoto) return;
+        photo.removeEventListener("load", playTimeline);
+        photo.removeEventListener("error", playTimeline);
+        waitingForPhoto = false;
+      };
+      function playTimeline() {
+        window.clearTimeout(loadTimer);
+        removePhotoListeners();
+        timeline.play(0);
+      }
+      if (photo && !photo.complete && photo.currentSrc) {
+        waitingForPhoto = true;
+        photo.addEventListener("load", playTimeline, { once: true });
+        photo.addEventListener("error", playTimeline, { once: true });
+        loadTimer = window.setTimeout(playTimeline, landingMotion.imageFallback * 1000);
+      } else {
+        playTimeline();
+      }
+    }, frame);
+
+    const cleanupTimeline = () => {
+      window.clearTimeout(loadTimer);
+      removePhotoListeners();
+      timeline?.kill();
+      ctx.revert();
+    };
+
+    const canParallax = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (canParallax && bento) {
+      const onMove = (event) => {
+        const rect = bento.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width - 0.5;
+        const y = (event.clientY - rect.top) / rect.height - 0.5;
+        gsap.to(cards, { rotateY: x * landingMotion.maxTilt, rotateX: y * -landingMotion.maxTilt, transformPerspective: 900, duration: landingMotion.duration.hover, ease: landingMotion.ease.reveal, overwrite: true });
+        gsap.to(imageSlices, { x: x * landingMotion.parallax, y: y * landingMotion.parallax, duration: landingMotion.duration.hover, ease: landingMotion.ease.reveal, overwrite: true });
+      };
+      const onLeave = () => {
+        gsap.to(cards, { rotateX: 0, rotateY: 0, duration: landingMotion.duration.reset, ease: landingMotion.ease.reset, overwrite: true });
+        gsap.to(imageSlices, { x: 0, y: 0, duration: landingMotion.duration.reset, ease: landingMotion.ease.reset, overwrite: true });
+      };
+      bento.addEventListener("pointermove", onMove);
+      bento.addEventListener("pointerleave", onLeave);
+      return () => { bento.removeEventListener("pointermove", onMove); bento.removeEventListener("pointerleave", onLeave); cleanupTimeline(); };
+    }
+    return cleanupTimeline;
+  }, [splashVisible, isRTL]);
 
   useEffect(() => {
     if (!splashVisible) return undefined;
@@ -128,23 +278,24 @@ export default function Home() {
           const { data: offerData } = await api.get("/promotions", { params: { locale } });
           hero = (offerData?.promotions || []).filter((offer) => offer.product?.imageUrls?.[0]).slice(0, 5).map((offer) => ({ image: API_ORIGIN + offer.product.imageUrls[0], nameEn: offer.product.nameEn, nameAr: offer.product.nameAr, descriptionEn: offer.description || offer.hint || "", descriptionAr: offer.description || offer.hint || "", destination: "/product/" + offer.product._id, ctaEn: t("hero.cta"), ctaAr: t("hero.cta") }));
         }
-        if (!cancelled) { setActiveSlide(0); setSlides(hero); setFragranceTypes(types); setCategoryCards(data?.categoryCards || []); }
-      } catch { if (!cancelled) { setSlides([]); setFragranceTypes([]); setCategoryCards([]); } }
+        if (!cancelled) { setActiveSlide(0); setSlides(hero); setFragranceTypes(types); setLandingImage(data?.landingImage?.imageUrl ? API_ORIGIN + data.landingImage.imageUrl : ""); }
+      } catch { if (!cancelled) { setSlides([]); setFragranceTypes([]); setLandingImage(""); } }
     }
     loadHomepageContent();
     return () => { cancelled = true; };
   }, [locale, t]);
 
-  const slot = (key) => categoryCards.find((card) => card.key === key && card.isActive !== false);
-  const categoryImage = (key) => {
-    const card = slot(key);
-    const focal = card?.focalPoint;
-    return <>
-      <div className="category-card-placeholder" />
-      {card?.imageUrl && <img src={API_ORIGIN + card.imageUrl} alt="" loading="lazy" className="category-card-image" style={{ objectPosition: `${focal?.x ?? 50}% ${focal?.y ?? 50}%` }} />}
-      <span className="category-card-shade" />
-    </>;
-  };
+  useEffect(() => {
+    setLandingImageLoaded(false);
+    setLandingImageFailed(false);
+    if (!landingImage) return undefined;
+    let cancelled = false;
+    const image = new Image();
+    image.onload = () => { if (!cancelled) { setLandingImageRatio(image.naturalWidth / Math.max(1, image.naturalHeight)); setLandingImageLoaded(true); } };
+    image.onerror = () => { if (!cancelled) setLandingImageFailed(true); };
+    image.src = landingImage;
+    return () => { cancelled = true; image.onload = null; image.onerror = null; };
+  }, [landingImage]);
 
   useEffect(() => {
     if (slides.length < 2) return undefined;
@@ -163,37 +314,61 @@ export default function Home() {
       </div>}
       <section className="landing-frame" aria-label={locale === "ar" ? "الواجهة الرئيسية" : "Store landing page"}>
         <div className="landing-headline" dir={isRTL ? "rtl" : "ltr"}><span>{t("hero.title").split(" ")[0]}</span> <em>{t("hero.title").split(" ").slice(1).join(" ") || t("hero.subtitle")}</em></div>
-        <div className="landing-bento" dir={isRTL ? "rtl" : "ltr"}>
-          <NotchedCard className="bento-card bento-copy" notchedCorners="topRightBottomRight">{() => <div className="bento-copy-content"><p className="label-tracked">{t("hero.eyebrow")}</p><h1>{t("hero.subtitle")}</h1><p>{t("hero.body")}</p><div className="bento-copy-actions"><Link to="/shop" className="bento-pill">{t("hero.cta")}</Link><Link to="/collections" className="bento-pill bento-pill-light">{t("navbar.collections")}</Link><Link to="/shop" className="bento-round-arrow" aria-label={t("hero.cta")}><ArrowIcon size={18}/></Link></div></div>}</NotchedCard>
-          <NotchedCard as={Link} to="/shop?family=fresh" className="bento-card bento-clothing" notchedCorners="topLeftBottomLeft">{() => <>{categoryImage("fresh")}<span className="bento-perfume-label">{slot("fresh")?.title || t("home.fresh")}</span></>}</NotchedCard>
-          <NotchedCard as={Link} to="/shop?family=oriental" className="bento-card bento-bakery" notchedCorners="topLeftTopRightBottomRight">{() => <>{categoryImage("oriental")}<span className="bento-perfume-label">{slot("oriental")?.title || t("home.oriental")}</span></>}</NotchedCard>
-          <NotchedCard as={Link} to="/shop?family=woody" className="bento-card bento-perfume" notchedCorners="diagonalBottomRight">{() => <>{categoryImage("woody")}<span className="bento-perfume-label">{slot("woody")?.title || t("home.woody")}</span></>}</NotchedCard>
+        <div className={`landing-bento${landingImageLoaded ? " has-image" : ""}${landingImage && !landingImageLoaded && !landingImageFailed ? " is-loading" : ""}`} dir={isRTL ? "rtl" : "ltr"}>
+          <div className="bento-visual-layer">
+            <div className={`landing-image-layer${landingImage ? " has-src" : ""}`} aria-hidden="true">
+              {landingImage && <img className="landing-photo" src={landingImage} alt="" loading="eager" />}
+            </div>
+            <svg className="bento-image-mask" viewBox="0 0 1000 667" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fillRule="evenodd" d={BENTO_WHITE_MASK_PATH} /></svg>
+          </div>
+          <NotchedCard mirrored={isRTL} className="bento-card bento-copy" notchedCorners="none">{() => <div className="bento-copy-content"><p className="label-tracked">{t("hero.eyebrow")}</p><h1>{t("hero.subtitle")}</h1><p>{t("hero.body")}</p><div className="bento-copy-actions"><Link to="/shop" className="bento-pill">{t("hero.cta")}</Link><Link to="/collections" className="bento-pill bento-pill-light">{t("navbar.collections")}</Link><Link to="/shop" className="bento-round-arrow" aria-label={t("hero.cta")}><ArrowIcon size={18}/></Link></div></div>}</NotchedCard>
         </div>
       </section>
 
       {/* Existing campaign carousel retained below the new landing composition. */}
-      <section className="relative isolate mx-auto mt-10 min-h-[440px] w-full max-w-[1680px] overflow-hidden bg-[#171615] text-white sm:min-h-[480px] lg:h-[min(68vh,680px)] lg:min-h-[460px]" data-motion-hero aria-roledescription="carousel" aria-label={locale === "ar" ? "عطور مميزة" : "Featured fragrances"}>
+      <section className="mx-auto mt-10 box-border h-[clamp(300px,48vh,620px)] w-[calc(100%-20px)] max-w-[1680px] rounded-[18px] border-[3px] border-[#111] bg-white p-[5px] sm:h-[clamp(380px,62vh,760px)] sm:w-[calc(100%-40px)] sm:rounded-[30px] sm:border-[6px] sm:p-3 lg:p-5" data-motion-hero aria-roledescription="carousel" aria-label={locale === "ar" ? "عطور مميزة" : "Featured fragrances"}>
+        <div dir={isRTL ? "rtl" : "ltr"} className="relative isolate h-full min-h-0 w-full overflow-hidden rounded-[12px] bg-[#171615] text-white sm:rounded-[22px]">
         {slides.length ? slides.map((product, index) => <div key={product._id || product.id || index} className={"absolute inset-0 transition-opacity duration-700 " + (index === activeSlide ? "opacity-100" : "pointer-events-none opacity-0")} aria-hidden={index !== activeSlide}>
-          <img className="absolute inset-0 h-full w-full object-cover object-center opacity-75" src={product.image} alt={index === activeSlide ? (locale === "ar" ? product.nameAr || product.nameEn : product.nameEn) : ""} fetchPriority={index === 0 ? "high" : "auto"} />
+          {isVideoAsset(product.image)
+            ? <video className="absolute inset-0 h-full w-full object-contain object-center opacity-75" src={product.image} autoPlay={index === activeSlide} muted loop playsInline preload={index === activeSlide ? "auto" : "metadata"} aria-hidden="true" />
+            : <img className="absolute inset-0 h-full w-full object-contain object-center opacity-75" src={product.image} alt={index === activeSlide ? (locale === "ar" ? product.nameAr || product.nameEn : product.nameEn) : ""} fetchPriority={index === 0 ? "high" : "auto"} />}
           <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-black/5" />
-          <div className="relative mx-auto flex min-h-[460px] max-w-7xl flex-col justify-center px-6 pb-20 pt-14 sm:min-h-[540px] sm:px-10 lg:px-14" dir={isRTL ? "rtl" : "ltr"}>
-            <p className="label-tracked text-[#d2bd98]">{t("hero.eyebrow")}</p><h1 className="mt-4 max-w-xl text-4xl font-semibold leading-tight sm:text-6xl">{locale === "ar" ? product.nameAr || product.nameEn : product.nameEn}</h1>
-            <p className="mt-4 max-w-lg line-clamp-3 text-sm leading-7 text-white/75 sm:text-base">{locale === "ar" ? product.descriptionAr || product.descriptionEn : product.descriptionEn}</p>
-            <div className="mt-7 flex flex-wrap items-center gap-5"><Link to={product.destination || (product.id ? "/product/" + product.id : "/shop")} className="inline-flex min-h-12 items-center gap-3 bg-white px-6 text-sm font-semibold text-ink">{(locale === "ar" ? product.ctaAr : product.ctaEn) || t("hero.cta")} <ArrowIcon size={16} /></Link><Link to="/shop" className="text-sm font-semibold text-white underline underline-offset-4">{t("hero.secondaryCta")}</Link></div>
+          <div className="relative mx-auto flex h-full min-h-0 max-w-7xl flex-col justify-center px-4 sm:px-10 lg:px-14">
+            <p className="label-tracked text-[7px] text-[#d2bd98] sm:text-[10px]">{t("hero.eyebrow")}</p><h1 className="mt-1 max-w-[55%] text-base font-semibold leading-tight sm:mt-2 sm:text-3xl">{locale === "ar" ? product.nameAr || product.nameEn : product.nameEn}</h1>
+            <p className="mt-1 hidden max-w-[55%] line-clamp-2 text-[10px] leading-4 text-white/75 sm:block sm:text-xs">{locale === "ar" ? product.descriptionAr || product.descriptionEn : product.descriptionEn}</p>
+            <div className="absolute bottom-2 end-2 flex items-center gap-1.5 sm:bottom-3 sm:end-3 sm:gap-2"><Link to={product.destination || (product.id ? "/product/" + product.id : "/shop")} className="inline-flex min-h-7 items-center gap-1 rounded-full bg-white px-2.5 text-[9px] font-semibold text-ink sm:min-h-8 sm:px-3 sm:text-[10px]">{(locale === "ar" ? product.ctaAr : product.ctaEn) || t("hero.cta")} <ArrowIcon size={12} /></Link><Link to="/shop" className="rounded-full border border-white/70 px-2.5 py-1.5 text-[9px] font-semibold text-white transition-colors hover:bg-white hover:text-ink sm:px-3 sm:text-[10px]">{t("hero.secondaryCta")}</Link></div>
           </div>
-        </div>) : <div className="mx-auto flex min-h-[460px] max-w-7xl flex-col justify-center px-6 sm:min-h-[540px]" dir={isRTL ? "rtl" : "ltr"}><p className="label-tracked text-[#d2bd98]">{t("hero.eyebrow")}</p><h1 className="mt-4 max-w-xl text-4xl font-semibold sm:text-6xl">{t("hero.subtitle")}</h1><p className="mt-4 max-w-lg text-sm leading-7 text-white/70">{t("hero.body")}</p><Link to="/shop" className="mt-7 inline-flex min-h-12 w-fit items-center gap-3 bg-white px-6 text-sm font-semibold text-ink">{t("hero.cta")} <ArrowIcon size={16} /></Link></div>}
+        </div>) : <div className="relative mx-auto flex h-full min-h-0 max-w-7xl flex-col justify-center px-4 sm:px-10 lg:px-14" dir={isRTL ? "rtl" : "ltr"}><p className="label-tracked text-[7px] text-[#d2bd98] sm:text-[10px]">{t("hero.eyebrow")}</p><h1 className="mt-1 max-w-[55%] text-base font-semibold leading-tight sm:mt-2 sm:text-3xl">{t("hero.subtitle")}</h1><p className="mt-1 hidden max-w-[55%] line-clamp-2 text-[10px] leading-4 text-white/70 sm:block sm:text-xs">{t("hero.body")}</p><div className="absolute bottom-2 end-2 flex items-center gap-1.5 sm:bottom-3 sm:end-3 sm:gap-2"><Link to="/shop" className="inline-flex min-h-7 items-center gap-1 rounded-full bg-white px-2.5 text-[9px] font-semibold text-ink sm:min-h-8 sm:px-3 sm:text-[10px]">{t("hero.cta")} <ArrowIcon size={12} /></Link><Link to="/shop" className="rounded-full border border-white/70 px-2.5 py-1.5 text-[9px] font-semibold text-white sm:px-3 sm:text-[10px]">{t("hero.secondaryCta")}</Link></div></div>}
         {slides.length > 1 && <div className="absolute inset-x-0 bottom-5 z-10 flex items-center justify-center gap-4" dir="ltr"><button type="button" onClick={() => setActiveSlide((activeSlide - 1 + slides.length) % slides.length)} aria-label="Previous slide"><ChevronLeft size={20} /></button><div className="flex gap-2">{slides.map((slide, index) => <button key={slide._id || slide.id || index} type="button" onClick={() => setActiveSlide(index)} aria-label={"Slide " + (index + 1)} aria-current={index === activeSlide ? "true" : undefined} className={"h-1 w-8 " + (index === activeSlide ? "bg-white" : "bg-white/40")} />)}</div><button type="button" onClick={() => setActiveSlide((activeSlide + 1) % slides.length)} aria-label="Next slide"><ChevronRight size={20} /></button></div>}
-        <Link to="/affiliate/join" className="absolute bottom-5 end-5 z-10 hidden items-center gap-2 text-xs font-medium text-white/80 hover:text-white sm:flex"><Users size={15} />{t("hero.affiliateCta")}</Link>
+        <Link to="/affiliate/join" className="absolute start-2 top-2 z-20 inline-flex min-h-7 items-center gap-1 rounded-full bg-white px-2 text-[8px] font-bold text-[#171615] shadow-[0_5px_14px_rgba(0,0,0,0.28)] transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:start-3 sm:top-3 sm:min-h-8 sm:gap-1.5 sm:px-3 sm:text-[10px]"><Users size={12} /><span>{t("hero.affiliateCta")}</span><ArrowIcon size={12} /></Link>
+        </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-9 sm:px-6 lg:px-8">
-        <div className="mb-4 flex items-end justify-between"><h2 className="font-display text-2xl font-extrabold tracking-tightest">{t("home.shopByFamily")}</h2><Link to="/shop" className="text-xs font-semibold underline underline-offset-4">{t("featured.viewAll")}</Link></div>
-        <div className="fragrance-type-strip" dir={isRTL ? "rtl" : "ltr"} role="list" aria-label={t("home.shopByFamily")}>
-          {visibleFragranceTypes.map((type) => <Link key={type._id || type.key} role="listitem" to={"/shop?family=" + encodeURIComponent(type.key)} className="fragrance-type-card group relative snap-start overflow-hidden rounded-sm border border-line bg-paper-dim">
-            {type.imageUrl && <img src={API_ORIGIN + type.imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.025]" />}
-            <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-transparent" />
-            <span className="absolute inset-x-1 bottom-1 z-10 flex items-center justify-center gap-1 text-center text-[11px] font-semibold leading-tight text-white">{type.displayName}<ArrowIcon size={12} /></span>
-          </Link>)}
+      <section className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8" dir={isRTL ? "rtl" : "ltr"}>
+        <div className="network-layer overflow-hidden py-5 sm:py-7">
+          <div className="mb-5 flex items-end justify-between gap-4 px-5 sm:mb-7 sm:px-8">
+            <div>
+              <p className="label-tracked text-accent-deep">{locale === "ar" ? "اكتشف عائلات الروائح" : "SCENT PROFILES"}</p>
+              <h2 className="font-display mt-1 text-2xl font-extrabold tracking-tightest sm:text-3xl">{t("home.shopByFamily")}</h2>
+            </div>
+            <Link to="/shop" className="shrink-0 text-xs font-semibold underline underline-offset-4 sm:text-sm">{t("featured.viewAll")}</Link>
+          </div>
+          <div className={`fragrance-type-marquee ${isRTL ? "is-rtl" : ""}`} role="list" aria-label={t("home.shopByFamily")}>
+            {[0, 1].map((copy) => (
+              <div key={copy} className="fragrance-type-track" aria-hidden={copy === 1 || undefined}>
+                {visibleFragranceTypes.map((type) => <Link key={`${copy}-${type.key}`} role="listitem" tabIndex={copy === 1 ? -1 : undefined} to={"/shop?family=" + encodeURIComponent(type.key)} className="fragrance-type-card group relative snap-start overflow-hidden rounded-2xl border border-line" aria-label={type.displayName}>
+                  {type.imageUrl ? (
+                    <img src={API_ORIGIN + type.imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                  ) : (
+                    <span className={`fragrance-family-art art-${type.art}`} aria-hidden="true"><span className="fragrance-family-bottle" /></span>
+                  )}
+                  <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-transparent" />
+                  <span className="absolute inset-x-4 bottom-4 z-10 flex items-end justify-between gap-2 text-start text-base font-semibold leading-tight text-white sm:text-lg"><span>{type.displayName}</span><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/50 bg-black/15"><ArrowIcon size={15} /></span></span>
+                </Link>)}
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 px-5 text-[11px] text-slate sm:px-8">{locale === "ar" ? "اكتشف العائلة العطرية الأقرب لذوقك" : "Find the fragrance family that fits your mood"}</p>
         </div>
       </section>
 
@@ -223,9 +398,37 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <h2 className="font-display text-2xl font-extrabold tracking-tightest">{t("home.shopByGender")}</h2>
-        <div className="mt-5 flex flex-wrap gap-3">{[["men", "footer.tshirts"], ["women", "footer.jackets"], ["unisex", "footer.hoodies"]].map(([gender, label]) => <Link key={gender} to={`/shop?gender=${gender}`} data-motion-interactive className="border border-line px-5 py-3 text-sm font-semibold hover:border-ink">{t(label)}</Link>)}</div>
+      <section id="shop-by-gender" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8" dir={isRTL ? "rtl" : "ltr"}>
+        <header className="network-layer mx-auto max-w-5xl px-5 py-6 text-center sm:px-8 sm:py-8">
+          <p className="label-tracked text-accent-deep">{t("home.shopByGender")}</p>
+          <h2 className="font-display mt-2 text-3xl font-extrabold tracking-tightest sm:text-4xl">{t("home.shopByGender")}</h2>
+        </header>
+
+        <nav aria-label={t("home.shopByGender")} className="sticky top-[72px] z-20 mx-auto mt-5 flex w-fit max-w-full flex-wrap justify-center gap-2 rounded-full border border-white/80 bg-white/80 p-2 shadow-lg backdrop-blur-lg">
+          {genderSections.map((category) => <button key={category.key} type="button" aria-pressed={activeGender === category.key} onClick={() => {
+            const target = document.getElementById(`gender-${category.key}`);
+            const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            target?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+          }} className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${activeGender === category.key ? "bg-ink text-white" : "text-slate hover:bg-paper-dim hover:text-ink"}`}>
+            {category.title}
+          </button>)}
+        </nav>
+
+        <div className="gender-showcase-strip mx-auto mt-6 flex max-w-6xl snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:mt-8 sm:gap-5 md:grid md:grid-cols-3 md:overflow-visible md:pb-0">
+          {genderSections.map((category) => <article id={`gender-${category.key}`} key={category.key} data-gender-section={category.key} onMouseEnter={() => setActiveGender(category.key)} className={`network-layer flex w-[min(86vw,360px)] shrink-0 scroll-mt-28 snap-center flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 md:w-auto md:min-w-0 ${activeGender === category.key ? "border-ink/25 shadow-[0_18px_50px_rgba(14,14,16,0.12)]" : ""}`}>
+            <div className="gender-showcase-media flex h-[270px] items-center justify-center overflow-hidden bg-white/60 p-3 sm:h-[300px] md:h-[280px]">
+              <img src={category.image} alt={category.title} loading="lazy" className="h-full w-full object-contain" />
+            </div>
+            <div className="flex flex-1 flex-col items-center justify-center px-5 py-6 text-center sm:px-7">
+              <span className="label-tracked text-accent-deep">{String(genderSections.findIndex((entry) => entry.key === category.key) + 1).padStart(2, "0")}</span>
+              <h3 className="font-display mt-3 text-3xl font-extrabold tracking-tightest sm:text-4xl">{category.title}</h3>
+              <p className="mt-3 max-w-sm text-sm leading-7 text-slate">{category.description}</p>
+              <Link to={category.to} data-motion-interactive className="mt-6 inline-flex min-h-11 items-center gap-3 rounded-full bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-[#b28d69]">
+                {t("featured.viewAll")} <ArrowIcon size={16} />
+              </Link>
+            </div>
+          </article>)}
+        </div>
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
@@ -235,3 +438,4 @@ export default function Home() {
     </>
   );
 }
+

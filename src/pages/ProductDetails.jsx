@@ -14,7 +14,7 @@ import { formatPrice } from "../lib/formatPrice";
 import { cn } from "../lib/cn";
 
 // FIX Bug 4: safe BASE_URL — never yields "undefined/...".
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api").replace('/api', '');
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:5000/api" : "")).replace(/\/api\/?$/, '');
 
 function SizeGuideModal({ imageUrl, onClose, title, noImageLabel, closeLabel }) {
   return (
@@ -94,7 +94,7 @@ export default function ProductDetails() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
+      <div className="network-layer mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
         <p className="text-sm text-slate">{t("shop.loading")}</p>
       </div>
     );
@@ -102,7 +102,7 @@ export default function ProductDetails() {
 
   if (notFound || !product) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
+      <div className="network-layer mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
         <p className="text-sm text-slate">
           {locale === "ar" ? "هذا المنتج غير موجود." : "This product could not be found."}
         </p>
@@ -142,19 +142,19 @@ export default function ProductDetails() {
   const maxQty = stockForSelectedVolume || 99;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:gap-7 sm:px-6 sm:py-10 lg:px-8">
       <button
         type="button"
         onClick={() => navigate(-1)}
-        className="mb-6 flex items-center gap-1.5 text-sm font-medium text-slate hover:text-ink"
+        className="network-layer-soft inline-flex w-fit items-center gap-1.5 px-4 py-2.5 text-sm font-medium text-slate hover:text-ink"
       >
         <BackIcon size={15} strokeWidth={2} />
         {t("pdp.backToShop")}
       </button>
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
-        <div className="flex flex-col gap-3">
-          <div className="aspect-[3/4] w-full border border-line bg-paper flex items-center justify-center overflow-hidden">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-7">
+        <div className="network-layer flex flex-col gap-3 overflow-hidden p-3 sm:p-4">
+          <div className="flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-lg bg-white/60">
             {galleryImages.length > 0 ? (
               <img src={galleryImages[activeImage]} alt={name} data-motion-image className="h-full w-full object-cover" />
             ) : (
@@ -169,7 +169,7 @@ export default function ProductDetails() {
                   type="button"
                   onClick={() => setActiveImage(idx)}
                   className={cn(
-                    "relative aspect-square w-24 shrink-0 overflow-hidden border transition-colors",
+                    "relative aspect-square w-24 shrink-0 overflow-hidden rounded-md border transition-colors",
                     activeImage === idx ? "border-ink" : "border-transparent hover:border-slate"
                   )}
                   aria-label={`View image ${idx + 1}`}
@@ -181,16 +181,16 @@ export default function ProductDetails() {
           )}
         </div>
 
-        <div className="flex flex-col">
+        <div className="network-layer flex flex-col p-5 sm:p-7 lg:p-8">
           <div className="flex flex-wrap items-center gap-2">
             {product.isNew && (
-              <span className="label-tracked bg-ink px-2 py-1 text-paper">{t("product.new")}</span>
+              <span className="label-tracked rounded-full bg-ink px-3 py-1.5 text-paper">{t("product.new")}</span>
             )}
             {onSale && (
-              <span className="label-tracked bg-accent px-2 py-1 text-ink">{t("product.sale")}</span>
+              <span className="label-tracked rounded-full bg-accent px-3 py-1.5 text-ink">{t("product.sale")}</span>
             )}
             {isSoldOut && (
-              <span className="label-tracked bg-ink px-2 py-1 text-paper">{t("product.soldOut")}</span>
+              <span className="label-tracked rounded-full bg-ink px-3 py-1.5 text-paper">{t("product.soldOut")}</span>
             )}
           </div>
 
@@ -218,7 +218,7 @@ export default function ProductDetails() {
           {(product.longevity || product.sillage) && <div className="mt-4 flex flex-wrap gap-6">{[["longevity", product.longevity], ["sillage", product.sillage]].map(([key, value]) => value && <div key={key}><p className="text-xs font-semibold text-slate">{t(`pdp.${key}`)}</p><p className="mt-1 text-sm tracking-widest" aria-label={`${value} ${t("pdp.outOfFive")}`}>{"●".repeat(value)}{"○".repeat(5 - value)}</p></div>)}</div>}
 
           {product.promotions?.length > 0 && (
-            <div className="mt-6 border border-accent/40 bg-accent/10 p-4">
+            <div className="network-layer-soft mt-6 border-accent/40 bg-accent/10 p-4">
               <p className="text-xs font-bold uppercase tracking-wide text-ink">
                 {locale === "ar" ? "العروض المتاحة" : "Available offers"}
               </p>
@@ -251,7 +251,7 @@ export default function ProductDetails() {
                       onClick={() => { setSelectedVolumeMl(variant.volumeMl); setQuantity(1); }}
                       aria-pressed={Number(selectedVolumeMl) === Number(variant.volumeMl)}
                       className={cn(
-                        "flex h-11 min-w-11 items-center justify-center border px-3 text-sm font-medium transition-colors",
+                        "flex h-11 min-w-11 items-center justify-center rounded-full border px-4 text-sm font-medium transition-colors",
                         disabled
                           ? "cursor-not-allowed border-line text-slate-light line-through"
                           : Number(selectedVolumeMl) === Number(variant.volumeMl)
@@ -284,7 +284,7 @@ export default function ProductDetails() {
           )}
 
           <div className="mt-7 flex items-stretch gap-3">
-            <div className="flex items-center border border-line">
+            <div className="flex items-center overflow-hidden rounded-full border border-line bg-white/70">
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -313,7 +313,7 @@ export default function ProductDetails() {
               onClick={handleAddToCart}
               disabled={isSoldOut || stockForSelectedVolume === 0}
               className={cn(
-                "flex flex-1 items-center justify-center gap-2 text-sm font-semibold uppercase tracking-wide transition-colors",
+                "flex flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold uppercase tracking-wide transition-colors",
                 justAdded
                   ? "bg-accent-deep text-paper"
                   : "bg-ink text-paper hover:bg-ink/85",

@@ -22,7 +22,7 @@ export const translations = {
     },
     hero: {
       eyebrow: "A fragrance for every moment",
-      title: "DEJA FRAGRANCES",
+      title: "SERB FRACRANCES",
       subtitle: "Distinctive scents, lasting impressions.",
       body: "Discover expressive perfumes chosen for their character, craft, and lasting presence.",
       cta: "Shop Now",
@@ -37,6 +37,7 @@ export const translations = {
     },
     home: {
       shopByGender: "Shop by Gender",
+      categoryKids: "Children",
       shopByFamily: "Shop by Fragrance Type",
       newArrivals: "New Arrivals",
       woody: "Woody", floral: "Floral", oriental: "Oriental", fresh: "Fresh",
@@ -168,7 +169,7 @@ export const translations = {
       email: "Email Address",
       phone: "Phone Number",
       proposedCode: "Proposed Coupon Code",
-      proposedCodeHint: "3–20 letters and numbers, e.g. DEJA10. We'll confirm it's available.",
+      proposedCodeHint: "3–20 letters and numbers. We'll confirm your code is available.",
       paymentInfo: "Payment Info (Bank or Wallet)",
       paymentInfoHint: "Where should we send your monthly payout?",
       audienceLink: "Instagram / TikTok / Website Link",
@@ -373,9 +374,9 @@ export const translations = {
       pants: "Floral fragrances",
     },
     about: {
-      title: "Our Story",
-      p1: "Founded in 2026, we curate exceptional perfumes chosen for their distinctive character, quality, and lasting impression.",
-      p2: "From fresh and bright to deep and warm, every fragrance is selected to help you find a scent that feels personal.",
+      title: "About SERB FRACRANCES",
+      p1: "SERB is more than a fragrance. It is a feeling and a personality that leaves an impression wherever you go.",
+      p2: "Born in Egypt, SERB offers a premium fragrance experience with high quality and an accessible price, inspired by world-renowned perfumery and finished with a distinctive touch of our own.",
     },
     contact: {
       title: "Contact Us",
@@ -456,10 +457,11 @@ export const translations = {
         pending: "Pending",
         shipped: "Shipped",
         delivered: "Delivered",
+        cancelled: "Cancelled",
       },
     },
     footer: {
-      tagline: "Distinctive perfumes. Lasting impressions.",
+      tagline: "SERB FRACRANCES · A feeling that leaves an impression.",
       shopHeading: "Shop",
       shopLinks: ["New Arrivals", "Men", "Women", "Unisex"],
       tshirts: "Men",
@@ -507,7 +509,7 @@ export const translations = {
     },
     hero: {
       eyebrow: "عطر يرافق كل لحظة",
-      title: "DEJA FRAGRANCES",
+      title: "SERB FRACRANCES",
       subtitle: "روائح مميزة وأثر يدوم.",
       body: "اكتشف عطورًا تعبّر عن شخصيتك، اخترناها بعناية لجودتها وثباتها.",
       cta: "تسوق الآن",
@@ -522,6 +524,7 @@ export const translations = {
     },
     home: {
       shopByGender: "تسوق حسب الفئة",
+      categoryKids: "أطفال",
       shopByFamily: "نوع البرفيوم",
       newArrivals: "وصل حديثًا",
       woody: "خشبي", floral: "زهري", oriental: "شرقي", fresh: "منعش",
@@ -653,7 +656,7 @@ export const translations = {
       email: "البريد الإلكتروني",
       phone: "رقم الهاتف",
       proposedCode: "كود الخصم المقترح",
-      proposedCodeHint: "من 3 إلى 20 حرفًا ورقمًا، مثل DEJA10. سنتأكد من توفره.",
+      proposedCodeHint: "من 3 إلى 20 حرفًا ورقمًا. سنتأكد من توفر الرمز.",
       paymentInfo: "بيانات الدفع (حساب بنكي أو محفظة)",
       paymentInfoHint: "إلى أين نرسل أرباحك الشهرية؟",
       audienceLink: "رابط إنستجرام / تيك توك / موقعك",
@@ -858,9 +861,9 @@ export const translations = {
       pants: "عطور زهرية",
     },
     about: {
-      title: "قصتنا",
-      p1: "تأسسنا عام 2026 لنقدم عطورًا مختارة بعناية، تتميز بجودتها وشخصيتها وأثرها الذي يدوم.",
-      p2: "من الروائح المنعشة والخفيفة إلى النفحات الدافئة والعميقة، نختار عطورًا تساعدك في العثور على رائحة تعبّر عنك.",
+      title: "عن سِرب",
+      p1: "سِرب مش مجرد عطر؛ ده إحساس وشخصية بتسيب أثر في أي مكان تمشي فيه.",
+      p2: "براند مصري هدفه يقدم تجربة عطور فخمة بجودة عالية وسعر مناسب، مستوحاة من أشهر الماركات العالمية، لكن بلمسة خاصة تخليك مميز.",
     },
     contact: {
       title: "تواصل معنا",
@@ -941,10 +944,11 @@ export const translations = {
         pending: "قيد الانتظار",
         shipped: "تم الشحن",
         delivered: "تم التسليم",
+        cancelled: "ملغي",
       },
     },
     footer: {
-      tagline: "عطور مميزة وأثر يدوم.",
+      tagline: "سِرب · إحساس وشخصية تسيب أثر.",
       shopHeading: "المتجر",
       shopLinks: ["وصل حديثًا", "رجالي", "نسائي", "للجنسين"],
       tshirts: "رجالي",
@@ -971,3 +975,5 @@ export const translations = {
     },
   },
 };
+
+

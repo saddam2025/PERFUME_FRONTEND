@@ -73,6 +73,7 @@ export default function UserProfile() {
       pending: "bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-400 dark:border-yellow-800",
       shipped: "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800",
       delivered: "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800",
+      cancelled: "bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
     };
 
     const currentStyle = styles[normalizedStatus] || "bg-slate-100 text-slate-800 border-slate-200";
@@ -96,8 +97,8 @@ export default function UserProfile() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       {/* Profile Header */}
-      <div className="mb-10 flex flex-col items-center gap-4 border-b border-line pb-10 sm:flex-row sm:items-start sm:gap-6">
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-paper-dim border border-line text-ink">
+      <div className="network-layer mb-8 flex flex-col items-center gap-4 p-5 sm:flex-row sm:items-start sm:gap-6 sm:p-7">
+        <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-line bg-white/75 text-ink">
           <User size={40} strokeWidth={1.5} />
         </div>
         <div className="text-center sm:text-start">
@@ -112,7 +113,7 @@ export default function UserProfile() {
 
       {/* Orders Section */}
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="network-layer-soft flex items-center justify-between px-5 py-4">
           <h2 className="text-xl font-bold tracking-tight text-ink">
             {t("userProfile.myOrders") || "Order History"}
           </h2>
@@ -122,7 +123,7 @@ export default function UserProfile() {
 
         {/* Loading State */}
         {loading && (
-          <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-2xl border border-line bg-paper-dim">
+          <div className="network-layer flex h-64 flex-col items-center justify-center gap-3">
             <Loader2 className="animate-spin text-ink" size={32} />
             <p className="text-sm font-medium text-slate">
               {t("userProfile.loadingOrders") || "Loading your orders..."}
@@ -140,8 +141,8 @@ export default function UserProfile() {
 
         {/* Empty State */}
         {!loading && !error && orders.length === 0 && (
-          <div className="flex h-64 flex-col items-center justify-center gap-4 rounded-2xl border border-line bg-paper-dim text-center px-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-paper text-slate">
+          <div className="network-layer flex h-64 flex-col items-center justify-center gap-4 px-4 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full border border-line bg-white/75 text-slate">
               <Package size={32} strokeWidth={1.5} />
             </div>
             <div>
@@ -157,7 +158,7 @@ export default function UserProfile() {
 
         {/* Orders Table */}
         {!loading && !error && orders.length > 0 && (
-          <div className="overflow-hidden rounded-xl border border-line bg-paper shadow-sm">
+          <div className="network-layer overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-start text-sm">
                 <thead className="bg-paper-dim border-b border-line text-xs uppercase tracking-wider text-slate">
@@ -179,7 +180,7 @@ export default function UserProfile() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line bg-paper">
+                <tbody className="divide-y divide-line bg-white/70">
                   {orders.map((order) => (
                     <tr
                       key={order._id || order.id}

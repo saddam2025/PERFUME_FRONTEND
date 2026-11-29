@@ -1,4 +1,4 @@
-const revealSelector = 'main section:not([data-motion-hero]), main h1, [data-motion-reveal], [data-motion-card], [data-motion-image]';
+const revealSelector = 'main section:not([data-motion-hero]):not(.landing-frame), main h1:not(.landing-frame h1), [data-motion-reveal], [data-motion-card], [data-motion-image]';
 const privatePaths = /^\/(admin|affiliate|checkout|order-success|login|register|profile|cart)(\/|$)/;
 
 export function initAnimations() {

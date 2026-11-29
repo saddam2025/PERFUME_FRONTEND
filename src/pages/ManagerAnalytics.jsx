@@ -99,7 +99,7 @@ const formatDate = (value, locale) => {
 
 function SummaryCard({ label, value, accentClass }) {
   return (
-    <div className="flex flex-col gap-1 border border-line bg-paper p-4 sm:p-5">
+    <div className="network-layer flex flex-col gap-1 p-4 sm:p-5">
       <span className="label-tracked text-xs text-slate">{label}</span>
       <span className={cn("text-xl sm:text-2xl font-bold", accentClass)}>
         {formatCurrency(value)}
@@ -110,8 +110,8 @@ function SummaryCard({ label, value, accentClass }) {
 
 function RestrictedNotice({ t }) {
   return (
-    <div className="flex flex-col items-center border border-dashed border-line p-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-paper-dim">
+    <div className="network-layer flex flex-col items-center p-12 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-white/75">
         <Lock size={18} strokeWidth={1.75} className="text-slate" />
       </div>
       <h3 className="font-display mt-4 text-lg font-bold tracking-tightest text-ink">
@@ -246,7 +246,7 @@ export default function ManagerAnalytics() {
   return (
     <div dir={dir} className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-6">
-        <div>
+        <div className="network-layer p-5 sm:p-7">
           <Link
             to="/admin"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-slate hover:text-ink"
@@ -262,7 +262,7 @@ export default function ManagerAnalytics() {
 
         <form
           onSubmit={handleApply}
-          className="flex flex-col gap-4 border border-line bg-paper p-4 sm:flex-row sm:items-end sm:p-5"
+          className="network-layer flex flex-col gap-4 p-4 sm:flex-row sm:items-end sm:p-5"
         >
           <div className="flex flex-1 flex-col gap-1">
             <label className="text-sm font-medium text-slate">
@@ -273,7 +273,7 @@ export default function ManagerAnalytics() {
               value={fromDate}
               max={toDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-ink"
+              className="rounded-lg border border-line bg-white/75 px-3 py-2 text-sm text-ink focus:border-ink"
             />
           </div>
           <div className="flex flex-1 flex-col gap-1">
@@ -285,7 +285,7 @@ export default function ManagerAnalytics() {
               value={toDate}
               min={fromDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-ink"
+              className="rounded-lg border border-line bg-white/75 px-3 py-2 text-sm text-ink focus:border-ink"
             />
           </div>
           <button
@@ -302,7 +302,7 @@ export default function ManagerAnalytics() {
         )}
 
         {error && (
-          <div className="flex flex-col gap-3 border border-red-700 bg-red-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="network-layer flex flex-col gap-3 border-red-200 bg-red-50/85 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <p className="text-sm font-medium text-red-700">
               {t.errorPrefix} {error}
             </p>
@@ -316,7 +316,7 @@ export default function ManagerAnalytics() {
         )}
 
         {loading && (
-          <div className="flex items-center justify-center border border-line bg-paper-dim py-16">
+          <div className="network-layer flex items-center justify-center py-16">
             <div className="flex flex-col items-center gap-3">
               <div className="h-10 w-10 animate-spin rounded-full border-4 border-line border-t-ink" />
               <p className="text-sm text-slate">{t.loading}</p>
@@ -340,10 +340,11 @@ export default function ManagerAnalytics() {
             <section className="grid gap-3 md:grid-cols-3">
               <SummaryCard label={t.promotionOrders} value={analytics?.promotionOrders} accentClass="text-ink" />
               <SummaryCard label={t.promotionDiscount} value={analytics?.totalPromotionDiscount} accentClass="text-accent-deep" />
-              <div className="border border-line bg-paper p-4 sm:p-5"><h2 className="label-tracked text-xs text-slate">{t.topPromotions}</h2>{analytics?.topPromotions?.length ? <ol className="mt-3 space-y-2 text-sm">{analytics.topPromotions.map((promotion) => <li key={promotion.name} className="flex justify-between gap-3"><span className="truncate font-medium text-ink">{promotion.name}</span><span className="shrink-0 text-slate">{promotion.uses} · {formatCurrency(promotion.discount)}</span></li>)}</ol> : <p className="mt-3 text-sm text-slate">—</p>}</div>
+              <div className="network-layer flex flex-col p-4 sm:p-5"><h2 className="label-tracked text-xs text-slate">{t.topPromotions}</h2>{analytics?.topPromotions?.length ? <ol className="mt-3 space-y-2 text-sm">{analytics.topPromotions.map((promotion) => <li key={promotion.name} className="flex justify-between gap-3"><span className="truncate font-medium text-ink">{promotion.name}</span><span className="shrink-0 text-slate">{promotion.uses} · {formatCurrency(promotion.discount)}</span></li>)}</ol> : <p className="mt-3 text-sm text-slate">—</p>}</div>
             </section>
 
-            <div className="overflow-x-auto border border-line">
+            <div className="network-layer overflow-hidden">
+            <div className="overflow-x-auto">
               {orders.length === 0 ? (
                 <div className="p-10 text-center text-sm text-slate">
                   {t.empty}
@@ -351,7 +352,7 @@ export default function ManagerAnalytics() {
               ) : (
                 <table className="w-full min-w-[880px] text-start">
                   <thead>
-                    <tr className="border-b border-line bg-paper-dim">
+                    <tr className="border-b border-line bg-[#f1efeb]/80">
                       <th className="label-tracked px-4 py-3 text-start text-slate">
                         {t.orderId}
                       </th>
@@ -382,7 +383,7 @@ export default function ManagerAnalytics() {
                       return (
                         <tr
                           key={order._id}
-                          className="border-b border-line last:border-0 transition-colors hover:bg-paper-dim/50"
+                          className="border-b border-line bg-white/45 last:border-0 transition-colors hover:bg-white/80"
                         >
                           <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-ink">
                             #{String(order._id).slice(-8)}
@@ -428,6 +429,7 @@ export default function ManagerAnalytics() {
                   </tbody>
                 </table>
               )}
+            </div>
             </div>
           </>
         )}

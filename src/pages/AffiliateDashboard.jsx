@@ -10,7 +10,7 @@ import { cn } from "../lib/cn";
 
 function MetricCard({ icon: Icon, label, value }) {
   return (
-    <div className="border border-line p-5">
+    <div className="network-layer flex min-h-40 flex-col justify-between p-5 sm:p-6">
       <div className="flex items-center gap-2 text-slate">
         <Icon size={15} strokeWidth={1.75} />
         <span className="label-tracked">{label}</span>
@@ -29,7 +29,7 @@ function StatusBadge({ status, t }) {
   };
 
   return (
-    <span className={cn("label-tracked inline-flex border px-2 py-1", styles[key] || styles.pending)}>
+    <span className={cn("label-tracked inline-flex rounded-full border bg-white/60 px-3 py-1", styles[key] || styles.pending)}>
       {t(`order.status.${key}`)}
     </span>
   );
@@ -40,7 +40,7 @@ function SalesChart({ data, t, locale }) {
   const monthFormatter = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", { month: "short" });
 
   return (
-    <div className="border border-line p-6">
+    <div className="network-layer p-5 sm:p-7">
       <h2 className="label-tracked text-ink">{t("affiliateDashboard.chartTitle")}</h2>
       <div className="mt-6 flex items-end gap-3 sm:gap-4" style={{ height: 180 }}>
         {data.map((point, idx) => {
@@ -109,7 +109,7 @@ export default function AffiliateDashboard() {
 
   if (role !== "Affiliate") {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 lg:px-8">
+      <div className="network-layer mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 lg:px-8">
         <h1 className="font-display text-2xl font-extrabold tracking-tightest">
           {t("admin.restrictedTitle")}
         </h1>
@@ -120,7 +120,7 @@ export default function AffiliateDashboard() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 lg:px-8">
+      <div className="network-layer mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 lg:px-8">
         <p className="text-sm text-slate">{t("affiliateDashboard.loading")}</p>
       </div>
     );
@@ -128,7 +128,7 @@ export default function AffiliateDashboard() {
 
   if (error === "no-profile") {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 lg:px-8">
+      <div className="network-layer mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 lg:px-8">
         <h1 className="font-display text-2xl font-extrabold tracking-tightest">
           {t("affiliateDashboard.noProfileTitle")}
         </h1>
@@ -145,7 +145,7 @@ export default function AffiliateDashboard() {
 
   if (error === "error" || !data) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 lg:px-8">
+      <div className="network-layer mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 lg:px-8">
         <p className="text-sm text-slate">{t("affiliateDashboard.errorFetching")}</p>
       </div>
     );
@@ -156,8 +156,8 @@ export default function AffiliateDashboard() {
   }`;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className="border-b border-line pb-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:gap-7 sm:px-6 sm:py-10 lg:px-8">
+      <div className="network-layer px-5 py-5 sm:px-7 sm:py-6">
         <p className="label-tracked text-accent-deep">{t("affiliateDashboard.welcomeBack")}</p>
         <h1 className="font-display mt-1 text-3xl font-extrabold tracking-tightest sm:text-4xl">
           {data.profile.code}
@@ -165,7 +165,7 @@ export default function AffiliateDashboard() {
       </div>
 
       {/* Metrics */}
-      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           icon={TrendingUp}
           label={t("affiliateDashboard.totalEarnings")}
@@ -189,17 +189,17 @@ export default function AffiliateDashboard() {
       </div>
 
       {/* Sales chart */}
-      <div className="mt-8">
+      <div>
         <SalesChart data={data.monthlySales} t={t} locale={locale} />
       </div>
 
       {/* Coupon code card */}
-      <div className="mt-8 border border-line p-6">
+      <div className="network-layer p-5 sm:p-7">
         <h2 className="label-tracked text-ink">{t("affiliateDashboard.yourCode")}</h2>
         <p className="mt-1.5 text-sm text-slate">{t("affiliateDashboard.shareHint")}</p>
 
         <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-          <div className="flex flex-1 items-center justify-between border border-ink bg-paper-dim px-4 py-3">
+          <div className="flex flex-1 items-center justify-between rounded-lg border border-ink bg-white/65 px-4 py-3">
             <span className="font-display text-lg font-bold tracking-tightest">
               {data.profile.code}
             </span>
@@ -222,7 +222,7 @@ export default function AffiliateDashboard() {
             </button>
           </div>
 
-          <div className="flex flex-1 items-center justify-between border border-line bg-paper px-4 py-3">
+          <div className="flex flex-1 items-center justify-between rounded-lg border border-line bg-white/65 px-4 py-3">
             <span className="truncate text-sm text-slate">{referralLink}</span>
             <button
               type="button"
@@ -246,16 +246,16 @@ export default function AffiliateDashboard() {
       </div>
 
       {/* Recent sales table */}
-      <div className="mt-8">
-        <h2 className="label-tracked text-ink">{t("affiliateDashboard.recentSales")}</h2>
+      <div>
+        <h2 className="network-layer-soft mb-4 inline-flex px-5 py-3 label-tracked text-ink">{t("affiliateDashboard.recentSales")}</h2>
 
         {data.recentOrders.length === 0 ? (
-          <p className="mt-4 text-sm text-slate">{t("affiliateDashboard.noSales")}</p>
+          <p className="network-layer mt-4 p-5 text-sm text-slate">{t("affiliateDashboard.noSales")}</p>
         ) : (
-          <div className="mt-4 overflow-x-auto border border-line">
+          <div className="network-layer mt-4 overflow-x-auto p-2 sm:p-3">
             <table className="w-full min-w-[640px] text-start">
               <thead>
-                <tr className="border-b border-line bg-paper-dim">
+                <tr className="border-b border-line bg-black/[0.045]">
                   <th className="label-tracked px-4 py-3 text-start text-slate">
                     {t("affiliateDashboard.orderId")}
                   </th>

@@ -1,57 +1,42 @@
 import { useLanguage } from "../context/LanguageContext";
+import serbLogo from "../assets/serb-logo.png";
 
 export default function About() {
   const { locale } = useLanguage();
+  const ar = locale === "ar";
+  const values = ar
+    ? [
+        ["هوية تترك أثر", "روائح تعبّر عن شخصيتك وتبقى في الذاكرة."],
+        ["جودة تستحقها", "اختيارات دقيقة واهتمام بكل تفصيلة في تجربتك."],
+        ["فخامة أقرب إليك", "تجربة عطرية راقية بجودة عالية وسعر مناسب."],
+      ]
+    : [
+        ["A lasting identity", "Scents that express your character and stay memorable."],
+        ["Quality you deserve", "Thoughtful selections and care in every detail."],
+        ["Luxury within reach", "A refined fragrance experience at an accessible price."],
+      ];
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8" dir={locale === "ar" ? "rtl" : "ltr"}>
-      <h1 className="font-display text-2xl font-bold uppercase tracking-wider text-ink mb-8 text-center">
-        {locale === "ar" ? "عن العلامة" : "About the Brand"}
-      </h1>
-      
-      <div className="space-y-6 text-sm leading-relaxed text-slate">
-        <p className="text-base text-ink font-semibold">
-          {locale === "ar" 
-            ? "أنا عبد الرحمن محسن \"صدام\"، مؤسس العلامة." 
-            : "I’m Abdelrahman Mohsen “Saddam”, the founder of the brand."}
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-8 sm:gap-7 sm:px-6 sm:py-12 lg:px-8" dir={ar ? "rtl" : "ltr"}>
+      <header className="network-layer flex flex-col items-center px-5 py-9 text-center sm:px-10 sm:py-12">
+        <img src={serbLogo} alt="SERB سِرب" className="mb-5 h-16 w-16 object-contain" />
+        <p className="label-tracked text-accent-deep">{ar ? "سِرب" : "SERB FRACRANCES"}</p>
+        <h1 className="font-display mt-3 text-3xl font-extrabold tracking-tightest sm:text-5xl">
+          {ar ? "مش مجرد عطر" : "More than a fragrance"}
+        </h1>
+        <p className="mt-4 max-w-3xl text-base leading-8 text-slate sm:text-lg">
+          {ar
+            ? "ده إحساس وشخصية بتسيب أثر في أي مكان تمشي فيه. براند مصري هدفه يقدم تجربة عطور فخمة بجودة عالية وسعر مناسب، مستوحاة من أشهر الماركات العالمية، لكن بلمسة خاصة تخليك مميز."
+            : "A feeling and a personality that leave an impression wherever you go. Born in Egypt, SERB FRACRANCES offers a premium fragrance experience with high quality and an accessible price, inspired by world-renowned perfumery and finished with a distinctive touch of our own."}
         </p>
-
-        <p>
-          {locale === "ar"
-            ? "بدأت العلامة برؤية واضحة: تقديم عطور مختارة بعناية تعبّر عن الشخصية، مع اهتمام حقيقي بالتفاصيل والجودة. نطمح لبناء وجهة عطرية لها هويتها الخاصة وأثرها الذي يدوم."
-            : "I started the brand with a clear vision: to offer carefully selected fragrances with character, supported by a genuine attention to detail and quality. We aim to build a fragrance destination with a distinct identity and a lasting impression."}
-        </p>
-        
-        <p>
-          {locale === "ar"
-            ? "بدأت رحلتنا باختيار عطور من علامات موثوقة، وما زلنا نبحث عن الروائح التي تستحق أن تصبح جزءًا من يومك. ومع كل عطر نقدمه، تظل الجودة والاختيار المدروس أساس تجربتنا:"
-            : "Our journey began by selecting fragrances from trusted brands, and we continue to seek scents worthy of becoming part of your day. With every perfume we offer, quality and thoughtful selection remain at the heart of the experience:"}
-        </p>
-
-        <div className="border-s-2 border-line ps-6 py-2 italic bg-paper-dim font-medium text-ink">
-          {locale === "ar"
-            ? "مش بنقدم غير الأفضل دايماً."
-            : "We only deliver the best."}
-        </div>
-
-        <p>
-          {locale === "ar"
-            ? "علامتنا لكل من يقدّر العطور المميزة والجودة والروائح التي تعبّر عنه."
-            : "Our brand is for people who value distinctive fragrances, quality, and scents that feel personal."}
-        </p>
-
-        <p>
-          {locale === "ar"
-            ? "رأيكم جزء مهم من رحلتنا. شاركونا تفضيلاتكم واقتراحاتكم، وساعدونا في اكتشاف الروائح التي تحبونها."
-            : "Your feedback matters to us. Share your fragrance preferences and suggestions, and help us discover the scents you love."}
-        </p>
-
-        <p className="text-ink font-semibold pt-2">
-          {locale === "ar"
-            ? "ودي مجرد البداية بس.. خليكم متابعين! "
-            : "This is only the beginning. Stay tuned."}
-        </p>
-      </div>
-    </div>
+      </header>
+      <section className="grid gap-4 sm:grid-cols-3">
+        {values.map(([title, body]) => <article key={title} className="network-layer px-5 py-6 sm:px-6 sm:py-8"><h2 className="font-display text-lg font-bold text-ink">{title}</h2><p className="mt-2 text-sm leading-relaxed text-slate">{body}</p></article>)}
+      </section>
+      <p className="network-layer-soft px-5 py-5 text-center text-sm font-semibold text-ink sm:px-8 sm:py-6">
+        {ar ? "سِرب — عطرك، إحساسك، وأثرك." : "SERB FRACRANCES — your scent, your feeling, your impression."}
+      </p>
+    </main>
   );
 }
+

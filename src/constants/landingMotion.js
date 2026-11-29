@@ -1,0 +1,16 @@
+export const landingMotion = Object.freeze({
+  duration: Object.freeze({ frame: 0.56, navbar: 0.48, headline: 0.62, image: 0.9, text: 0.6, hover: 0.42, reset: 0.7 }),
+  ease: Object.freeze({ enter: "power3.out", reveal: "power2.out", image: "power2.out", text: "power3.out", reset: "power3.out" }),
+  stagger: 0.08,
+  textDelay: 0.55,
+  textDistance: 14,
+  imageFallback: 1.5,
+  overlap: Object.freeze({ navbar: 0.12, headline: 0.1 }),
+  opacity: Object.freeze({ hidden: 0, visible: 1 }),
+  position: Object.freeze({ settled: 0, navbarStart: -12 }),
+  imageScaleEnd: 1,
+  distance: 18,
+  imageScale: 1.08,
+  maxTilt: 3,
+  parallax: 5,
+});

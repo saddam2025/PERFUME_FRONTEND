@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
-import logo from "../assets/logo.png";
+import logo from "../assets/serb-logo.png";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import { cn } from "../lib/cn";
@@ -72,14 +72,15 @@ export default function Register() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-16 sm:px-6">
-      <div className="text-center">
-        <img src={logo} alt="DEJA FRAGRANCES" className="mx-auto h-10 w-auto max-w-36 object-contain" />
-        <h1 className="font-display mt-5 text-2xl font-extrabold tracking-tightest">
-          {t("auth.signUpTitle")}
-        </h1>
-        <p className="mt-2 text-sm text-slate">{t("auth.signUpBody")}</p>
-      </div>
+    <div className="mx-auto flex min-h-[70vh] w-full max-w-2xl flex-col justify-center px-4 py-10 sm:px-6 sm:py-14">
+      <section className="w-full rounded-[28px] border border-white/80 bg-white/90 p-6 shadow-[0_22px_70px_rgba(14,14,16,0.14)] backdrop-blur-xl sm:p-10">
+        <div className="text-center">
+          <img src={logo} alt="SERB سِرب" className="mx-auto h-12 w-12 object-contain" />
+          <h1 className="font-display mt-5 text-2xl font-extrabold tracking-tightest">
+            {t("auth.signUpTitle")}
+          </h1>
+          <p className="mt-2 text-sm text-slate">{t("auth.signUpBody")}</p>
+        </div>
 
       <form onSubmit={handleSubmit} className="mt-9 flex flex-col gap-5">
         {errors.form && (
@@ -193,12 +194,13 @@ export default function Register() {
         </button>
       </form>
 
-      <p className="mt-7 text-center text-sm text-slate">
-        {t("auth.haveAccount")}{" "}
-        <Link to="/login" state={returnTo ? { returnTo } : undefined} className="font-semibold text-ink underline-offset-2 hover:underline">
-          {t("auth.signInLink")}
-        </Link>
-      </p>
+        <p className="mt-7 text-center text-sm text-slate">
+          {t("auth.haveAccount")}{" "}
+          <Link to="/login" state={returnTo ? { returnTo } : undefined} className="font-semibold text-ink underline-offset-2 hover:underline">
+            {t("auth.signInLink")}
+          </Link>
+        </p>
+      </section>
     </div>
   );
 }

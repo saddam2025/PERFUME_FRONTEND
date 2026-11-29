@@ -160,10 +160,10 @@ export default function Checkout() {
   if (!isAuthenticated || (items.length === 0 && !orderPlaced)) return null;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8" dir={locale === "ar" ? "rtl" : "ltr"}>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:gap-7 sm:px-6 sm:py-10 lg:px-8" dir={locale === "ar" ? "rtl" : "ltr"}>
       {orderPlaced && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 px-4">
-          <div className="flex flex-col items-center gap-3 bg-paper px-8 py-10 text-center shadow-xl">
+          <div className="network-layer flex flex-col items-center gap-3 px-8 py-10 text-center shadow-xl">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-ink">
               <Check size={28} strokeWidth={2.5} className="text-paper" />
             </div>
@@ -178,13 +178,13 @@ export default function Checkout() {
         </div>
       )}
 
-      <h1 className="font-display text-2xl font-bold uppercase text-ink mb-8">
+      <h1 className="network-layer px-5 py-4 font-display text-2xl font-bold uppercase text-ink sm:px-7 sm:py-5">
         {locale === "ar" ? "إتمام الشراء" : "Checkout"}
       </h1>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6">
 
-        <form onSubmit={handleSubmit} className="space-y-4 border border-line p-6 bg-paper-dim">
+        <form onSubmit={handleSubmit} className="network-layer space-y-4 p-5 sm:p-7">
           <h3 className="text-sm font-bold uppercase tracking-wider text-ink mb-3">
             {locale === "ar" ? "تفاصيل الشحن" : "Shipping Details"}
           </h3>
@@ -195,7 +195,7 @@ export default function Checkout() {
             </label>
             <input
               type="text"
-              className="w-full border border-line bg-paper px-3 py-2 text-sm focus:border-ink outline-none"
+              className="w-full rounded-lg border border-line bg-white/75 px-3 py-2.5 text-sm outline-none focus:border-ink"
               required
               value={formData.name}
               onChange={(e) => { shippingFormTouched.current = true; setFormData((prev) => ({ ...prev, name: e.target.value })); }}
@@ -207,7 +207,7 @@ export default function Checkout() {
             </label>
             <input
               type="text"
-              className="w-full border border-line bg-paper px-3 py-2 text-sm focus:border-ink outline-none"
+              className="w-full rounded-lg border border-line bg-white/75 px-3 py-2.5 text-sm outline-none focus:border-ink"
               required
               value={formData.address}
               onChange={(e) => { shippingFormTouched.current = true; setFormData((prev) => ({ ...prev, address: e.target.value })); }}
@@ -219,7 +219,7 @@ export default function Checkout() {
             </label>
             <input
               type="tel"
-              className="w-full border border-line bg-paper px-3 py-2 text-sm focus:border-ink outline-none"
+              className="w-full rounded-lg border border-line bg-white/75 px-3 py-2.5 text-sm outline-none focus:border-ink"
               required
               value={formData.phone}
               onChange={(e) => { shippingFormTouched.current = true; setFormData((prev) => ({ ...prev, phone: e.target.value })); }}
@@ -229,7 +229,7 @@ export default function Checkout() {
             <label className="block text-xs uppercase font-semibold text-slate mb-1">{t("cart.city")}</label>
             <input
               type="text"
-              className="w-full border border-line bg-paper px-3 py-2 text-sm focus:border-ink outline-none"
+              className="w-full rounded-lg border border-line bg-white/75 px-3 py-2.5 text-sm outline-none focus:border-ink"
               required
               placeholder={t("cart.cityPlaceholder")}
               value={formData.city}
@@ -247,7 +247,7 @@ export default function Checkout() {
                 type="button"
                 onClick={() => setPaymentMethod("cod")}
                 className={cn(
-                  "flex items-center justify-between border p-4 text-start transition-colors bg-paper",
+                  "flex items-center justify-between rounded-xl border p-4 text-start transition-colors bg-white/65",
                   paymentMethod === "cod" ? "border-ink bg-paper-dim" : "border-line hover:border-slate"
                 )}
               >
@@ -269,7 +269,7 @@ export default function Checkout() {
                 type="button"
                 onClick={() => setPaymentMethod("card")}
                 className={cn(
-                  "flex items-center justify-between border p-4 text-start transition-colors bg-paper",
+                  "flex items-center justify-between rounded-xl border p-4 text-start transition-colors bg-white/65",
                   paymentMethod === "card" ? "border-ink bg-paper-dim" : "border-line hover:border-slate"
                 )}
               >
@@ -291,7 +291,7 @@ export default function Checkout() {
           </div>
 
           {errorMessage && (
-            <p className="text-sm font-medium text-red-700 bg-red-50 border border-red-200 p-3 mt-4 text-center">
+            <p className="mt-4 rounded-lg border border-red-200 bg-red-50/85 p-3 text-center text-sm font-medium text-red-700">
               {errorMessage}
             </p>
           )}
@@ -299,7 +299,7 @@ export default function Checkout() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-ink text-paper py-4 text-sm font-bold uppercase tracking-widest hover:opacity-90 transition-opacity mt-6 disabled:opacity-50"
+            className="mt-6 w-full rounded-full bg-ink py-4 text-sm font-bold uppercase tracking-widest text-paper transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {isSubmitting
               ? (locale === "ar" ? "جاري معالجة طلبك..." : "Processing...")
@@ -309,7 +309,7 @@ export default function Checkout() {
           </button>
         </form>
 
-        <div className="border border-line p-6 h-fit bg-paper sticky top-24">
+        <div className="network-layer h-fit p-5 sm:p-7 lg:sticky lg:top-24">
           <h3 className="text-sm font-bold uppercase tracking-wider text-ink mb-4">
             {locale === "ar" ? "ملخص الطلب" : "Order Summary"}
           </h3>
@@ -324,7 +324,7 @@ export default function Checkout() {
                   <img
                     src={item.image}
                     alt={item.name}
-                    className="h-14 w-11 object-cover bg-paper-dim border border-line"
+                    className="h-14 w-11 rounded-md border border-line object-cover bg-white/70"
                   />
                 )}
                 <div className="flex-1 min-w-0">
@@ -339,7 +339,7 @@ export default function Checkout() {
               </div>
             ))}
           </div>
-          {(serverPricing?.appliedPromotions || []).map((promotion, index) => <div key={`${promotion.promotionId}-${index}`} className="mb-3 border border-accent/40 bg-accent/10 p-3 text-xs"><p className="font-semibold text-ink">{promotion.name} · {promotion.ruleDescription}</p><p className="mt-1 text-accent-deep">{locale === "ar" ? "وفرت" : "You save"} {formatPrice(promotion.discountAmount || 0, locale, t("common.currency"))}</p>{promotion.freeItems?.length > 0 && <p className="mt-1 text-slate">{locale === "ar" ? "القطع المجانية" : "Free items"}: {promotion.freeItems.map((freeItem) => `${freeItem.quantity}× ${freeItem.name} ${freeItem.volumeMl || ""} ml`).join(" · ")}</p>}</div>)}
+          {(serverPricing?.appliedPromotions || []).map((promotion, index) => <div key={`${promotion.promotionId}-${index}`} className="network-layer-soft mb-3 border-accent/40 bg-accent/10 p-3 text-xs"><p className="font-semibold text-ink">{promotion.name} · {promotion.ruleDescription}</p><p className="mt-1 text-accent-deep">{locale === "ar" ? "وفرت" : "You save"} {formatPrice(promotion.discountAmount || 0, locale, t("common.currency"))}</p>{promotion.freeItems?.length > 0 && <p className="mt-1 text-slate">{locale === "ar" ? "القطع المجانية" : "Free items"}: {promotion.freeItems.map((freeItem) => `${freeItem.quantity}× ${freeItem.name} ${freeItem.volumeMl || ""} ml`).join(" · ")}</p>}</div>)}
 
           <div className="space-y-3 text-sm text-slate border-t border-line pt-4">
             <div className="flex justify-between">
@@ -362,7 +362,7 @@ export default function Checkout() {
             </div>
 
             {shipping > 0 && (
-              <p className="text-[11px] text-amber-600 bg-amber-50 p-1.5 text-center font-medium mt-3 border border-amber-200">
+              <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50/85 p-2 text-center text-[11px] font-medium text-amber-600">
                 {locale === "ar"
                   ? `أضف بـ EGP ${(6000 - subtotal).toFixed(2)} أخرى للحصول على شحن مجاني!`
                   : `Add EGP ${(6000 - subtotal).toFixed(2)} more for FREE shipping!`}

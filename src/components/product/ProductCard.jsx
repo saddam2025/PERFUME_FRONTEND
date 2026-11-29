@@ -6,7 +6,7 @@
 //   Fix: resolve BASE_URL once with a safe fallback to empty string.
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus, Image as ImageIcon } from "lucide-react";
+import { Plus, Check, Image as ImageIcon, Star } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useCart } from "../../context/CartContext";
 import { formatPrice } from "../../lib/formatPrice";
@@ -14,7 +14,7 @@ import { getTotalStock, getStockForVolume } from "../../lib/productHelpers";
 import { getPromotionHint } from "../../lib/productHelpers";
 
 // FIX Bug 3: compute once, fallback to '' so concatenation never yields "undefined/...".
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api").replace('/api', '');
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:5000/api" : "")).replace(/\/api\/?$/, '');
 
 export default function ProductCard({ product }) {
   const { t, locale } = useLanguage();
@@ -31,6 +31,8 @@ export default function ProductCard({ product }) {
   const selectedPrice = Number(selectedVariant?.price ?? product.price);
   const onSale = Number(product.compareAtPrice) > selectedPrice;
   const variantStock = getStockForVolume(product, selectedVolumeMl);
+  const rating = Number(product.averageRating ?? product.rating ?? 0);
+  const reviewCount = Number(product.reviewCount ?? product.reviewsCount ?? 0);
 
   const primaryImage = product.imageUrls?.[0] || null;  
   const handleAddToCart = () => {
@@ -45,14 +47,15 @@ export default function ProductCard({ product }) {
   };
 
   return (
-    <div className="group flex flex-col bg-paper" data-motion-card>
-      <Link to={`/product/${product._id || product.id}`} className="relative block aspect-[4/5] w-full overflow-hidden border border-line bg-paper-dim flex items-center justify-center">
+    <article className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-white/80 shadow-[0_8px_24px_rgba(20,18,15,0.06)] transition-shadow hover:shadow-[0_14px_34px_rgba(20,18,15,0.12)]" data-motion-card>
+      <div className="relative">
+      <Link to={`/product/${product._id || product.id}`} className="relative flex aspect-[4/5] w-full items-center justify-center overflow-hidden bg-[#f2f0ec]">
         {primaryImage ? (
           <img
             src={BASE_URL + primaryImage}
             alt={name}
             data-motion-image
-            className="h-full w-full object-contain p-3"
+            className="h-full w-full object-cover p-0 transition-transform duration-500 group-hover:scale-[1.035]"
           />
         ) : (
           <ImageIcon className="text-line w-12 h-12" />
@@ -90,15 +93,28 @@ export default function ProductCard({ product }) {
         )}
       </Link>
 
-      <div className="mt-3.5 flex flex-1 flex-col">
+      <button
+        type="button"
+        data-motion-interactive
+        onClick={handleAddToCart}
+        disabled={isSoldOut || variantStock <= 0}
+        aria-label={justAdded ? t("product.addedToCart") : isSoldOut ? t("product.soldOut") : t("product.addToCart")}
+        title={justAdded ? t("product.addedToCart") : t("product.addToCart")}
+        className="absolute end-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/80 bg-white/95 text-ink shadow-md transition-all hover:scale-105 hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {justAdded ? <Check size={17} strokeWidth={2.5} /> : <Plus size={18} strokeWidth={2} />}
+      </button>
+      </div>
+
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
         <Link to={`/product/${product._id || product.id}`}>
-          <h3 className="text-sm font-medium text-ink hover:text-slate">{name}</h3>
+          <h3 className="line-clamp-1 text-sm font-semibold text-ink hover:text-slate">{name}</h3>
         </Link>
         {product.promotions?.[0] && <p className="mt-1 text-xs font-semibold text-accent-deep">{getPromotionHint(product.promotions[0], locale)}</p>}
         {(locale === "ar" ? product.descriptionAr : product.descriptionEn) && <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate">{locale === "ar" ? product.descriptionAr : product.descriptionEn}</p>}
 
         <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span className="text-sm font-semibold text-ink">
+          <span className="text-lg font-bold text-ink">
             {formatPrice(selectedPrice, locale, t("common.currency"))}
           </span>
           {onSale && (
@@ -107,6 +123,8 @@ export default function ProductCard({ product }) {
             </span>
           )}
         </div>
+
+        {rating > 0 && <div className="mt-1.5 flex items-center gap-1.5 text-xs text-slate"><Star size={14} fill="currentColor" className="text-amber-500" /><span className="font-semibold text-ink">{rating.toFixed(1)}</span>{reviewCount > 0 && <span>({reviewCount})</span>}</div>}
 
         <div className="mt-3 flex flex-wrap gap-1.5">
           {product.variants?.map((variant) => (
@@ -128,18 +146,7 @@ export default function ProductCard({ product }) {
           ))}
         </div>
 
-        <button
-          type="button"
-          data-motion-interactive
-          data-added={justAdded ? "true" : "false"}
-          onClick={handleAddToCart}
-          disabled={isSoldOut || variantStock <= 0}
-          className="mt-4 mt-auto flex w-full items-center justify-center gap-2 border border-ink bg-ink py-2.5 text-xs font-semibold uppercase tracking-wide text-paper transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:border-line disabled:bg-line disabled:text-slate-light"
-        >
-          <Plus size={14} strokeWidth={2} />
-          {justAdded ? t("product.addedToCart") : isSoldOut ? t("product.soldOut") : variantStock <= 0 ? t("product.outOfStock") : t("product.addToCart")}
-        </button>
       </div>
-    </div>
+    </article>
   );
 }

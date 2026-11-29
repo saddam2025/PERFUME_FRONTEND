@@ -199,7 +199,10 @@ html.motion-public [data-motion-interactive][data-added="true"] {
   html.motion-public [data-motion-card],
   html.motion-public [data-motion-image],
   html.motion-public [data-motion-interactive],
-  html.motion-public [data-motion-nav] a::after {
+  html.motion-public [data-motion-nav] a::after,
+  html.motion-public .site-navbar,
+  html.motion-public .landing-frame,
+  html.motion-public .landing-frame .bento-card {
     transition: none;
   }
 }
