@@ -25,7 +25,7 @@ export default function Footer() {
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-2">
           <img src={logo} alt="SERB سِرب" className="h-8 w-8 shrink-0 object-contain" />
-          <span className="max-w-40 text-[11px] text-slate">{locale === "ar" ? "سِرب · إحساس وشخصية تسيب أثر." : "SERB FRACRANCES · A feeling that leaves an impression."}</span>
+          <span className="max-w-40 text-[11px] text-slate">{locale === "ar" ? "سِرب · إحساس وشخصية تسيب أثر." : "SERB FRAGRANCES · A feeling that leaves an impression."}</span>
         </div>
 
         <div className="flex min-w-0 items-center gap-2">

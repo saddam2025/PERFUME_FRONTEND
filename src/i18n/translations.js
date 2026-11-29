@@ -22,7 +22,7 @@ export const translations = {
     },
     hero: {
       eyebrow: "A fragrance for every moment",
-      title: "SERB FRACRANCES",
+      title: "SERB FRAGRANCES",
       subtitle: "Distinctive scents, lasting impressions.",
       body: "Discover expressive perfumes chosen for their character, craft, and lasting presence.",
       cta: "Shop Now",
@@ -374,7 +374,7 @@ export const translations = {
       pants: "Floral fragrances",
     },
     about: {
-      title: "About SERB FRACRANCES",
+      title: "About SERB FRAGRANCES",
       p1: "SERB is more than a fragrance. It is a feeling and a personality that leaves an impression wherever you go.",
       p2: "Born in Egypt, SERB offers a premium fragrance experience with high quality and an accessible price, inspired by world-renowned perfumery and finished with a distinctive touch of our own.",
     },
@@ -461,7 +461,7 @@ export const translations = {
       },
     },
     footer: {
-      tagline: "SERB FRACRANCES · A feeling that leaves an impression.",
+      tagline: "SERB FRAGRANCES · A feeling that leaves an impression.",
       shopHeading: "Shop",
       shopLinks: ["New Arrivals", "Men", "Women", "Unisex"],
       tshirts: "Men",
@@ -509,7 +509,7 @@ export const translations = {
     },
     hero: {
       eyebrow: "عطر يرافق كل لحظة",
-      title: "SERB FRACRANCES",
+      title: "SERB FRAGRANCES",
       subtitle: "روائح مميزة وأثر يدوم.",
       body: "اكتشف عطورًا تعبّر عن شخصيتك، اخترناها بعناية لجودتها وثباتها.",
       cta: "تسوق الآن",

@@ -74,26 +74,43 @@ export default function Home() {
   const splashStartedAtRef = useRef(null);
 
   useEffect(() => {
+    const strip = document.querySelector(".gender-showcase-strip");
     const cards = [...document.querySelectorAll("[data-gender-section]")];
-    if (!cards.length) return undefined;
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.filter((entry) => entry.isIntersecting);
-      if (!visible.length) return;
-      const centered = visible.reduce((best, entry) => {
-        const distance = Math.hypot(
-          entry.boundingClientRect.left + entry.boundingClientRect.width / 2 - window.innerWidth / 2,
-          entry.boundingClientRect.top + entry.boundingClientRect.height / 2 - window.innerHeight / 2
-        );
-        const bestDistance = Math.hypot(
-          best.boundingClientRect.left + best.boundingClientRect.width / 2 - window.innerWidth / 2,
-          best.boundingClientRect.top + best.boundingClientRect.height / 2 - window.innerHeight / 2
-        );
-        return distance < bestDistance ? entry : best;
+    if (!strip || !cards.length) return undefined;
+    let frame = 0;
+    const updateActiveCard = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const stripRect = strip.getBoundingClientRect();
+        const centerX = stripRect.left + stripRect.width / 2;
+        const visible = cards
+          .map((card) => {
+            const rect = card.getBoundingClientRect();
+            const visibleWidth = Math.max(0, Math.min(rect.right, stripRect.right) - Math.max(rect.left, stripRect.left));
+            const visibleHeight = Math.max(0, Math.min(rect.bottom, stripRect.bottom) - Math.max(rect.top, stripRect.top));
+            const visibleRatio = (visibleWidth * visibleHeight) / Math.max(1, rect.width * rect.height);
+            return { card, rect, visibleRatio, centerDistance: Math.abs(rect.left + rect.width / 2 - centerX) };
+          })
+          .filter(({ visibleRatio }) => visibleRatio > 0);
+        if (!visible.length) return;
+        const mostVisible = visible.reduce((best, item) => {
+          if (item.visibleRatio > best.visibleRatio + 0.01) return item;
+          if (Math.abs(item.visibleRatio - best.visibleRatio) <= 0.01 && item.centerDistance < best.centerDistance) return item;
+          return best;
+        });
+        setActiveGender(mostVisible.card.dataset.genderSection);
       });
-      setActiveGender(centered.target.dataset.genderSection);
-    }, { rootMargin: "-35% 0px -35% 0px", threshold: 0 });
-    cards.forEach((card) => observer.observe(card));
-    return () => observer.disconnect();
+    };
+    strip.addEventListener("scroll", updateActiveCard, { passive: true });
+    window.addEventListener("scroll", updateActiveCard, { passive: true });
+    window.addEventListener("resize", updateActiveCard);
+    updateActiveCard();
+    return () => {
+      cancelAnimationFrame(frame);
+      strip.removeEventListener("scroll", updateActiveCard);
+      window.removeEventListener("scroll", updateActiveCard);
+      window.removeEventListener("resize", updateActiveCard);
+    };
   }, []);
 
   const genderSections = [
@@ -334,11 +351,11 @@ export default function Home() {
             : <img className="absolute inset-0 h-full w-full object-contain object-center opacity-75" src={product.image} alt={index === activeSlide ? (locale === "ar" ? product.nameAr || product.nameEn : product.nameEn) : ""} fetchPriority={index === 0 ? "high" : "auto"} />}
           <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-black/5" />
           <div className="relative mx-auto flex h-full min-h-0 max-w-7xl flex-col justify-center px-4 sm:px-10 lg:px-14">
-            <p className="label-tracked text-[7px] text-[#d2bd98] sm:text-[10px]">{t("hero.eyebrow")}</p><h1 className="mt-1 max-w-[55%] text-base font-semibold leading-tight sm:mt-2 sm:text-3xl">{locale === "ar" ? product.nameAr || product.nameEn : product.nameEn}</h1>
+            <p className="label-tracked absolute inset-x-0 top-[64%] -translate-y-1/2 text-center text-[7px] text-[#d2bd98] sm:text-[10px]">{t("hero.eyebrow")}</p><h1 className="mt-1 max-w-[55%] text-base font-semibold leading-tight sm:mt-2 sm:text-3xl">{locale === "ar" ? product.nameAr || product.nameEn : product.nameEn}</h1>
             <p className="mt-1 hidden max-w-[55%] line-clamp-2 text-[10px] leading-4 text-white/75 sm:block sm:text-xs">{locale === "ar" ? product.descriptionAr || product.descriptionEn : product.descriptionEn}</p>
             <div className="absolute bottom-2 end-2 flex items-center gap-1.5 sm:bottom-3 sm:end-3 sm:gap-2"><Link to={product.destination || (product.id ? "/product/" + product.id : "/shop")} className="inline-flex min-h-7 items-center gap-1 rounded-full bg-white px-2.5 text-[9px] font-semibold text-ink sm:min-h-8 sm:px-3 sm:text-[10px]">{(locale === "ar" ? product.ctaAr : product.ctaEn) || t("hero.cta")} <ArrowIcon size={12} /></Link><Link to="/shop" className="rounded-full border border-white/70 px-2.5 py-1.5 text-[9px] font-semibold text-white transition-colors hover:bg-white hover:text-ink sm:px-3 sm:text-[10px]">{t("hero.secondaryCta")}</Link></div>
           </div>
-        </div>) : <div className="relative mx-auto flex h-full min-h-0 max-w-7xl flex-col justify-center px-4 sm:px-10 lg:px-14" dir={isRTL ? "rtl" : "ltr"}><p className="label-tracked text-[7px] text-[#d2bd98] sm:text-[10px]">{t("hero.eyebrow")}</p><h1 className="mt-1 max-w-[55%] text-base font-semibold leading-tight sm:mt-2 sm:text-3xl">{t("hero.subtitle")}</h1><p className="mt-1 hidden max-w-[55%] line-clamp-2 text-[10px] leading-4 text-white/70 sm:block sm:text-xs">{t("hero.body")}</p><div className="absolute bottom-2 end-2 flex items-center gap-1.5 sm:bottom-3 sm:end-3 sm:gap-2"><Link to="/shop" className="inline-flex min-h-7 items-center gap-1 rounded-full bg-white px-2.5 text-[9px] font-semibold text-ink sm:min-h-8 sm:px-3 sm:text-[10px]">{t("hero.cta")} <ArrowIcon size={12} /></Link><Link to="/shop" className="rounded-full border border-white/70 px-2.5 py-1.5 text-[9px] font-semibold text-white sm:px-3 sm:text-[10px]">{t("hero.secondaryCta")}</Link></div></div>}
+        </div>) : <div className="relative mx-auto flex h-full min-h-0 max-w-7xl flex-col justify-center px-4 sm:px-10 lg:px-14" dir={isRTL ? "rtl" : "ltr"}><p className="label-tracked absolute inset-x-0 top-[64%] -translate-y-1/2 text-center text-[7px] text-[#d2bd98] sm:text-[10px]">{t("hero.eyebrow")}</p><h1 className="mt-1 max-w-[55%] text-base font-semibold leading-tight sm:mt-2 sm:text-3xl">{t("hero.subtitle")}</h1><p className="mt-1 hidden max-w-[55%] line-clamp-2 text-[10px] leading-4 text-white/70 sm:block sm:text-xs">{t("hero.body")}</p><div className="absolute bottom-2 end-2 flex items-center gap-1.5 sm:bottom-3 sm:end-3 sm:gap-2"><Link to="/shop" className="inline-flex min-h-7 items-center gap-1 rounded-full bg-white px-2.5 text-[9px] font-semibold text-ink sm:min-h-8 sm:px-3 sm:text-[10px]">{t("hero.cta")} <ArrowIcon size={12} /></Link><Link to="/shop" className="rounded-full border border-white/70 px-2.5 py-1.5 text-[9px] font-semibold text-white sm:px-3 sm:text-[10px]">{t("hero.secondaryCta")}</Link></div></div>}
         {slides.length > 1 && <div className="absolute inset-x-0 bottom-5 z-10 flex items-center justify-center gap-4" dir="ltr"><button type="button" onClick={() => setActiveSlide((activeSlide - 1 + slides.length) % slides.length)} aria-label="Previous slide"><ChevronLeft size={20} /></button><div className="flex gap-2">{slides.map((slide, index) => <button key={slide._id || slide.id || index} type="button" onClick={() => setActiveSlide(index)} aria-label={"Slide " + (index + 1)} aria-current={index === activeSlide ? "true" : undefined} className={"h-1 w-8 " + (index === activeSlide ? "bg-white" : "bg-white/40")} />)}</div><button type="button" onClick={() => setActiveSlide((activeSlide + 1) % slides.length)} aria-label="Next slide"><ChevronRight size={20} /></button></div>}
         <Link to="/affiliate/join" className="absolute start-2 top-2 z-20 inline-flex min-h-7 items-center gap-1 rounded-full bg-white px-2 text-[8px] font-bold text-[#171615] shadow-[0_5px_14px_rgba(0,0,0,0.28)] transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:start-3 sm:top-3 sm:min-h-8 sm:gap-1.5 sm:px-3 sm:text-[10px]"><Users size={12} /><span>{t("hero.affiliateCta")}</span><ArrowIcon size={12} /></Link>
         </div>
@@ -406,6 +423,7 @@ export default function Home() {
 
         <nav aria-label={t("home.shopByGender")} className="sticky top-[72px] z-20 mx-auto mt-5 flex w-fit max-w-full flex-wrap justify-center gap-2 rounded-full border border-white/80 bg-white/80 p-2 shadow-lg backdrop-blur-lg">
           {genderSections.map((category) => <button key={category.key} type="button" aria-pressed={activeGender === category.key} onClick={() => {
+            setActiveGender(category.key);
             const target = document.getElementById(`gender-${category.key}`);
             const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
             target?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
@@ -415,7 +433,7 @@ export default function Home() {
         </nav>
 
         <div className="gender-showcase-strip mx-auto mt-6 flex max-w-6xl snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:mt-8 sm:gap-5 md:grid md:grid-cols-3 md:overflow-visible md:pb-0">
-          {genderSections.map((category) => <article id={`gender-${category.key}`} key={category.key} data-gender-section={category.key} onMouseEnter={() => setActiveGender(category.key)} className={`network-layer flex w-[min(86vw,360px)] shrink-0 scroll-mt-28 snap-center flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 md:w-auto md:min-w-0 ${activeGender === category.key ? "border-ink/25 shadow-[0_18px_50px_rgba(14,14,16,0.12)]" : ""}`}>
+          {genderSections.map((category) => <article id={`gender-${category.key}`} key={category.key} data-gender-section={category.key} onPointerEnter={(event) => { if (event.pointerType === "mouse") setActiveGender(category.key); }} className={`network-layer flex w-[min(86vw,360px)] shrink-0 scroll-mt-28 snap-center flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 md:w-auto md:min-w-0 ${activeGender === category.key ? "border-ink/25 shadow-[0_18px_50px_rgba(14,14,16,0.12)]" : ""}`}>
             <div className="gender-showcase-media flex h-[270px] items-center justify-center overflow-hidden bg-white/60 p-3 sm:h-[300px] md:h-[280px]">
               <img src={category.image} alt={category.title} loading="lazy" className="h-full w-full object-contain" />
             </div>

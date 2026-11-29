@@ -51,6 +51,8 @@ export default function Navbar() {
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchRef = useRef(null);
+  const mobileMenuRef = useRef(null);
+  const mobileMenuToggleRef = useRef(null);
   const ctaRef = useRef(null);
   const suggestionController = useRef(null);
   const navigate = useNavigate();
@@ -84,6 +86,23 @@ export default function Navbar() {
   useEffect(() => {
     if (mobileSearchOpen) searchRef.current?.querySelector("input")?.focus();
   }, [mobileSearchOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const closeOnOutsidePointer = (event) => {
+      if (mobileMenuRef.current?.contains(event.target) || mobileMenuToggleRef.current?.contains(event.target)) return;
+      setMobileOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [mobileOpen]);
 
   useEffect(() => {
     if (!mobileSearchOpen && window.matchMedia("(max-width: 1023px)").matches) return undefined;
@@ -147,6 +166,7 @@ export default function Navbar() {
     >
       <div className="mx-auto flex h-16 min-w-0 max-w-screen-2xl items-center gap-2 px-4 sm:gap-4 sm:px-8 xl:px-10">
         <button
+          ref={mobileMenuToggleRef}
           type="button"
           className="flex h-9 w-9 shrink-0 items-center justify-center text-ink lg:hidden"
           onClick={() => setMobileOpen((open) => !open)}
@@ -168,7 +188,7 @@ export default function Navbar() {
               }}
             />
           ) : (
-            <span className="font-display text-sm font-semibold tracking-tightest">SERB FRACRANCES</span>
+            <span className="font-display text-sm font-semibold tracking-tightest">SERB FRAGRANCES</span>
           )}
         </Link>
 
@@ -257,7 +277,7 @@ export default function Navbar() {
 
       {/* ── Mobile dropdown ── */}
       {mobileOpen && (
-        <div className={cn("border-t border-line bg-paper lg:hidden", isRTL ? "text-right" : "text-left")}>
+        <div ref={mobileMenuRef} className={cn("border-t border-line bg-paper lg:hidden", isRTL ? "text-right" : "text-left")}>
           <NavLinks
             className="flex flex-col gap-5 px-4 pt-6 sm:px-6"
             includeShop={false}
