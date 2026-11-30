@@ -1,12 +1,12 @@
 :root {
   --motion-fast: 240ms;
-  --motion-base: 520ms;
+  --motion-base: 420ms;
   --motion-slow: 760ms;
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --motion-distance: 18px;
+  --motion-distance: 12px;
   --motion-hover-scale: 1.04;
-  --motion-stagger-limit: 500ms;
-  --motion-stagger-step: 70ms;
+  --motion-stagger-limit: 280ms;
+  --motion-stagger-step: 48ms;
   --motion-logo-start-scale: 0.96;
   --motion-active-scale: 0.98;
   --motion-card-lift: -3px;
@@ -25,6 +25,10 @@ html[dir="rtl"] {
 html.js .motion-pending {
   opacity: 0;
   transform: translateY(var(--motion-distance));
+}
+
+html.home-intro-pending .landing-frame {
+  visibility: hidden;
 }
 
 /* The carousel is an explicit reveal target. Hide it at style calculation time,

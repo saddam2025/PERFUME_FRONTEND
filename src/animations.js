@@ -54,7 +54,7 @@ export function initAnimations() {
   function getSectionDelay(element) {
     const section = element.matches("main section") ? element : element.closest("main section");
     const sectionIndex = section ? [...root.querySelectorAll("main section")].indexOf(section) : -1;
-    return sectionIndex > 0 ? Math.min(sectionIndex * 120, 480) : 0;
+    return sectionIndex > 0 ? Math.min(sectionIndex * 80, 320) : 0;
   }
 
   function reveal(element, delay = 0) {

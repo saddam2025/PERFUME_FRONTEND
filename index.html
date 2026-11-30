@@ -12,6 +12,9 @@
         html.classList.add("js");
         const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
         if (location.pathname === "/" && !reducedMotion) {
+          // Hide the landing frame before React's first paint so it cannot flash
+          // between the splash leaving and GSAP applying its initial state.
+          html.classList.add("home-intro-pending");
           try {
             if (!sessionStorage.getItem("deja-splash-seen")) html.classList.add("splash-active");
           } catch {
