@@ -1,4 +1,6 @@
-const revealSelector = 'main section:not([data-motion-hero]):not(.landing-frame), main h1:not(.landing-frame h1), [data-motion-reveal], [data-motion-card], [data-motion-image]';
+// Images are visual children of cards, not independent reveal targets. Revealing
+// both the card and its image multiplies their opacity and looks like a second fade.
+const revealSelector = 'main section:not([data-motion-hero]):not(.landing-frame), main h1:not(.landing-frame h1), [data-motion-reveal], [data-motion-card]';
 const privatePaths = /^\/(admin|affiliate|checkout|order-success|login|register|profile|cart)(\/|$)/;
 
 export function initAnimations() {
@@ -26,7 +28,7 @@ export function initAnimations() {
           const batchIndex = entry.target.hasAttribute("data-motion-card")
             ? visibleCards.filter((card) => card.closest("[data-motion-stagger]") === grid).indexOf(entry.target)
             : undefined;
-          reveal(entry.target, getDelay(entry.target, batchIndex));
+          reveal(entry.target, getSectionDelay(entry.target) + getDelay(entry.target, batchIndex));
         });
       }, { threshold: 0, rootMargin: "0px" });
     } catch {
@@ -49,6 +51,12 @@ export function initAnimations() {
     return Math.min(Math.max(index, 0) * step, limit);
   }
 
+  function getSectionDelay(element) {
+    const section = element.matches("main section") ? element : element.closest("main section");
+    const sectionIndex = section ? [...root.querySelectorAll("main section")].indexOf(section) : -1;
+    return sectionIndex > 0 ? Math.min(sectionIndex * 120, 480) : 0;
+  }
+
   function reveal(element, delay = 0) {
     element.classList.remove("motion-pending");
     if (reducedMotion) {
@@ -66,29 +74,37 @@ export function initAnimations() {
 
   function scan(node = root) {
     html.classList.toggle("motion-public", isPublicPage());
-    if (!isPublicPage()) return;
+    // React mounts the page underneath the splash. Do not start entrance motion
+    // behind it; the hero releases the rest of the page when its own timeline ends.
+    if (!isPublicPage() || html.classList.contains("splash-active") || html.classList.contains("home-intro-pending")) return;
     const elements = [];
     if (node instanceof Element && node.matches(revealSelector)) elements.push(node);
     if (node.querySelectorAll) elements.push(...node.querySelectorAll(revealSelector));
-    const visibleCards = elements.filter((element) => {
+    // Do not fade a section and its product cards at the same time. In sections
+    // containing cards, the cards own the reveal; otherwise the section does.
+    const candidates = elements.filter((element) => !(
+      element.matches("main section") && element.querySelector("[data-motion-card]")
+    ));
+    const visibleCards = candidates.filter((element) => {
       if (!element.hasAttribute("data-motion-card")) return false;
       const rect = element.getBoundingClientRect();
       return rect.bottom > 0 && rect.top < window.innerHeight;
     });
-    elements.forEach((element) => {
+    candidates.forEach((element) => {
       if (element.dataset.motionReady) return;
       element.dataset.motionReady = "true";
       const rect = element.getBoundingClientRect();
       const inViewport = rect.bottom > 0 && rect.top < window.innerHeight;
       const batchIndex = element.hasAttribute("data-motion-card") ? visibleCards.indexOf(element) : undefined;
+      const sectionDelay = getSectionDelay(element);
       if (inViewport || element.hasAttribute("data-motion-reveal") || !observer) {
-        reveal(element, getDelay(element, batchIndex));
+        reveal(element, sectionDelay + getDelay(element, batchIndex));
       } else {
         element.classList.add("motion-pending");
         try {
           observer.observe(element);
         } catch {
-          reveal(element, getDelay(element, batchIndex));
+          reveal(element, sectionDelay + getDelay(element, batchIndex));
         }
       }
     });
@@ -107,5 +123,6 @@ export function initAnimations() {
   mutations.observe(root, { childList: true, subtree: true });
 
   document.addEventListener("deja:splash-ended", () => scan(root), { once: true });
+  document.addEventListener("deja:home-intro-complete", () => scan(root), { once: true });
   if (!html.classList.contains("splash-active")) scan(root);
 }

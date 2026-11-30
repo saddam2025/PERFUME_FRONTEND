@@ -27,6 +27,12 @@ html.js .motion-pending {
   transform: translateY(var(--motion-distance));
 }
 
+/* The carousel is an explicit reveal target. Hide it at style calculation time,
+   before MutationObserver can add motion-pending/motion-enter after first paint. */
+html.js.motion-public [data-motion-reveal]:not(.motion-enter):not(.motion-visible) {
+  opacity: 0;
+}
+
 html.motion-public .motion-enter {
   animation: motion-rise var(--motion-base) var(--motion-ease) var(--motion-delay, 0ms) both;
 }
@@ -105,7 +111,7 @@ html.motion-public .motion-enter[data-motion-kind="logo"] img {
   }
 
   html.motion-public [data-motion-image] {
-    transition: transform var(--motion-base) var(--motion-ease), opacity var(--motion-base) var(--motion-ease);
+    transition: transform var(--motion-base) var(--motion-ease);
   }
 
   html.motion-public [data-motion-card]:hover [data-motion-image] {

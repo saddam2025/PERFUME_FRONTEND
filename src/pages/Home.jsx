@@ -16,6 +16,9 @@ import kidsCategoryImage from "../assets/category-kids.png";
 
 const SPLASH_MIN_MS = 3000;
 const SPLASH_MAX_MS = 3500;
+// Module lifetime matches a browser page visit: returning to Home after the
+// entrance has completed must not replay its intro or restart the page sequence.
+let homeIntroHasPlayed = false;
 const API_ORIGIN = (api.defaults.baseURL || "").replace(/\/api\/?$/, "");
 const isVideoAsset = (src) => /\.(?:mp4|webm)(?:[?#]|$)/i.test(String(src || ""));
 const DEFAULT_FRAGRANCE_FAMILIES = [
@@ -135,7 +138,18 @@ export default function Home() {
   ];
 
   useLayoutEffect(() => {
-    if (splashVisible || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const html = document.documentElement;
+    html.classList.add("home-intro-pending");
+    const releasePageMotion = () => {
+      html.classList.remove("home-intro-pending");
+      document.dispatchEvent(new Event("deja:home-intro-complete"));
+    };
+    if (splashVisible) return undefined;
+    if (homeIntroHasPlayed || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      homeIntroHasPlayed = true;
+      releasePageMotion();
+      return undefined;
+    }
     const frame = document.querySelector(".landing-frame");
     const navbar = document.querySelector(".site-navbar");
     const headline = frame?.querySelector(".landing-headline");
@@ -150,7 +164,11 @@ export default function Home() {
       bento.querySelector(".bento-copy-content > p:not(.label-tracked)"),
       ...bento.querySelectorAll(".bento-copy-actions > *"),
     ].filter(Boolean) : [];
-    if (!frame || !navbar || !headline || !visual || !textItems.length) return undefined;
+    if (!frame || !navbar || !headline || !visual || !textItems.length) {
+      homeIntroHasPlayed = true;
+      releasePageMotion();
+      return undefined;
+    }
 
     let timeline;
     let loadTimer;
@@ -177,6 +195,10 @@ export default function Home() {
         .addLabel("visual", "headline+=0.12")
         .to(visual, { autoAlpha: 1, scale: landingMotion.imageScaleEnd, duration: landingMotion.duration.image, ease: landingMotion.ease.image }, "visual")
         .to(textItems, { autoAlpha: 1, y: 0, duration: landingMotion.duration.text, ease: landingMotion.ease.text, stagger: landingMotion.stagger }, `visual+=${landingMotion.textDelay}`);
+      timeline.eventCallback("onComplete", () => {
+        homeIntroHasPlayed = true;
+        releasePageMotion();
+      });
     }, frame);
 
     function startTimeline() {
@@ -220,6 +242,10 @@ export default function Home() {
     };
   }, [splashVisible]);
 
+  useEffect(() => () => {
+    document.documentElement.classList.remove("home-intro-pending");
+  }, []);
+
   useEffect(() => {
     if (!splashVisible) return undefined;
     const html = document.documentElement;
@@ -261,14 +287,6 @@ export default function Home() {
       window.removeEventListener("load", onReady);
     };
   }, [splashVisible, completeSplash]);
-
-  useEffect(() => {
-    if (splashVisible) return undefined;
-    const section = document.querySelector(".campaign-section-fade");
-    if (!section) return undefined;
-    section.classList.add("is-visible");
-    return undefined;
-  }, [splashVisible]);
 
   const finishSplash = (event) => {
     if (event && (event.target !== event.currentTarget || event.propertyName !== "opacity")) return;
@@ -363,7 +381,7 @@ export default function Home() {
       </section>
 
       {/* Existing campaign carousel retained below the new landing composition. */}
-      <section className="campaign-section-fade mx-auto mt-10 box-border h-[clamp(225px,36vh,465px)] w-[calc(100%-20px)] max-w-[1680px] rounded-[18px] border-[3px] border-[#111] bg-white p-[5px] sm:h-[clamp(285px,46.5vh,570px)] sm:w-[calc(100%-40px)] sm:rounded-[30px] sm:border-[6px] sm:p-3 lg:p-5" data-motion-hero aria-roledescription="carousel" aria-label={locale === "ar" ? "عطور مميزة" : "Featured fragrances"}>
+      <section className="mx-auto mt-10 box-border h-[clamp(225px,36vh,465px)] w-[calc(100%-20px)] max-w-[1680px] rounded-[18px] border-[3px] border-[#111] bg-white p-[5px] sm:h-[clamp(285px,46.5vh,570px)] sm:w-[calc(100%-40px)] sm:rounded-[30px] sm:border-[6px] sm:p-3 lg:p-5" data-motion-reveal aria-roledescription="carousel" aria-label={locale === "ar" ? "عطور مميزة" : "Featured fragrances"}>
         <div dir={isRTL ? "rtl" : "ltr"} className="relative isolate h-full min-h-0 w-full overflow-hidden rounded-[12px] bg-[#171615] text-white sm:rounded-[22px]">
         {slides.length ? slides.map((product, index) => <div key={product._id || product.id || index} className={"absolute inset-0 transition-opacity duration-700 " + (index === activeSlide ? "opacity-100" : "pointer-events-none opacity-0")} aria-hidden={index !== activeSlide}>
           {isVideoAsset(product.image)

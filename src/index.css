@@ -128,13 +128,6 @@
 .site-nav-language { border-color:#dedede; }
 .site-nav-search { min-height:36px; padding-inline:8px; }
 .site-nav-cart { border:1px solid #dedede; }
-.campaign-eyebrow { animation:campaign-eyebrow-reveal .7s cubic-bezier(.2,.75,.25,1) both; }
-@keyframes campaign-eyebrow-reveal { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .campaign-eyebrow { animation:none; } }
-.campaign-section-fade { opacity:0; }
-.campaign-section-fade.is-visible { animation:campaign-section-fade-in .9s cubic-bezier(.22,1,.36,1) both; }
-@keyframes campaign-section-fade-in { from { opacity:0; } to { opacity:1; } }
-@media (prefers-reduced-motion: reduce) { .campaign-section-fade { opacity:1; animation:none; } }
 .bento-round-arrow { display:grid; width:29px; height:29px; place-items:center; border-radius:50%; background:white; color:#111; }
 .landing-headline { margin:clamp(10px, calc(var(--u) * 3.2), 46px) 0 clamp(8px, calc(var(--u) * 2.4), 34px); font-family:"Barlow Condensed",var(--font-display); font-size:clamp(26px, 8.8cqw, 126px); font-weight:800; line-height:.86; letter-spacing:-.025em; text-transform:uppercase; overflow-wrap:anywhere; white-space:nowrap; }
 .landing-headline { font-size:clamp(22px, 8.8cqw, 126px); }
@@ -150,8 +143,7 @@ html[lang="ar"] .landing-headline { white-space:normal; text-align:start; font-s
 .bento-copy .notched-card-shape { min-height:100%; overflow:visible; background:transparent; clip-path:none !important; }
 .bento-copy-content { pointer-events:auto; }
 .landing-image-layer { position:absolute; inset:0; z-index:0; overflow:hidden; background:linear-gradient(135deg,#e7e4df,#f7f6f4 52%,#e2ded8); }
-.landing-photo { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; opacity:0; filter:blur(8px); transition:opacity .5s ease,filter .5s ease; }
-.landing-bento.has-image .landing-photo { opacity:1; filter:blur(0); }
+.landing-photo { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; opacity:1; }
 .landing-bento.is-loading .landing-image-layer { background-image:linear-gradient(110deg,#e7e4df 8%,#f7f6f4 18%,#e7e4df 33%); background-size:200% 100%; animation:image-skeleton 1.5s linear infinite; }
 @keyframes image-skeleton { to { background-position-x:-200%; } }
 .bento-image-mask { position:absolute; z-index:2; inset:0; width:100%; height:100%; fill:#fff; pointer-events:none; }
@@ -194,7 +186,6 @@ html[dir="rtl"] .bento-image-mask { transform:scaleX(-1); }
 }
 @media (prefers-reduced-motion:reduce) {
   .landing-bento.is-loading .landing-image-layer { animation:none; }
-  .landing-photo { transition:none; filter:none; }
 }
 
 .site-shell {
