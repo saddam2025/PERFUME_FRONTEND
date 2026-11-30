@@ -154,9 +154,6 @@ export default function Home() {
 
     let timeline;
     let loadTimer;
-    let played = false;
-    let leftViewport = false;
-    let observer;
     let waitingForPhoto = false;
     const cleanPhotoListeners = () => {
       if (!photo || !waitingForPhoto) return;
@@ -185,8 +182,6 @@ export default function Home() {
     function startTimeline() {
       window.clearTimeout(loadTimer);
       cleanPhotoListeners();
-      played = true;
-      leftViewport = false;
       timeline?.play(0);
     }
 
@@ -197,19 +192,6 @@ export default function Home() {
       loadTimer = window.setTimeout(startTimeline, landingMotion.imageFallback * 1000);
     } else {
       startTimeline();
-    }
-
-    if ("IntersectionObserver" in window) {
-      observer = new IntersectionObserver(([entry]) => {
-        if (!entry) return;
-        if (!entry.isIntersecting) {
-          if (played) leftViewport = true;
-        } else if (played && leftViewport) {
-          leftViewport = false;
-          timeline?.play("headline");
-        }
-      }, { threshold: 0.1 });
-      observer.observe(frame);
     }
 
     const canParallax = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -231,13 +213,12 @@ export default function Home() {
     return () => {
       window.clearTimeout(loadTimer);
       cleanPhotoListeners();
-      observer?.disconnect();
       bento?.removeEventListener("pointermove", onMove);
       bento?.removeEventListener("pointerleave", onLeave);
       timeline?.kill();
       context.revert();
     };
-  }, [splashVisible, isRTL]);
+  }, [splashVisible]);
 
   useEffect(() => {
     if (!splashVisible) return undefined;
@@ -280,6 +261,14 @@ export default function Home() {
       window.removeEventListener("load", onReady);
     };
   }, [splashVisible, completeSplash]);
+
+  useEffect(() => {
+    if (splashVisible) return undefined;
+    const section = document.querySelector(".campaign-section-fade");
+    if (!section) return undefined;
+    section.classList.add("is-visible");
+    return undefined;
+  }, [splashVisible]);
 
   const finishSplash = (event) => {
     if (event && (event.target !== event.currentTarget || event.propertyName !== "opacity")) return;
@@ -374,7 +363,7 @@ export default function Home() {
       </section>
 
       {/* Existing campaign carousel retained below the new landing composition. */}
-      <section className={`campaign-section-fade mx-auto mt-10 box-border h-[clamp(300px,48vh,620px)] w-[calc(100%-20px)] max-w-[1680px] rounded-[18px] border-[3px] border-[#111] bg-white p-[5px] sm:h-[clamp(380px,62vh,760px)] sm:w-[calc(100%-40px)] sm:rounded-[30px] sm:border-[6px] sm:p-3 lg:p-5${splashVisible ? "" : " is-entering"}`} data-motion-hero aria-roledescription="carousel" aria-label={locale === "ar" ? "عطور مميزة" : "Featured fragrances"}>
+      <section className="campaign-section-fade mx-auto mt-10 box-border h-[clamp(225px,36vh,465px)] w-[calc(100%-20px)] max-w-[1680px] rounded-[18px] border-[3px] border-[#111] bg-white p-[5px] sm:h-[clamp(285px,46.5vh,570px)] sm:w-[calc(100%-40px)] sm:rounded-[30px] sm:border-[6px] sm:p-3 lg:p-5" data-motion-hero aria-roledescription="carousel" aria-label={locale === "ar" ? "عطور مميزة" : "Featured fragrances"}>
         <div dir={isRTL ? "rtl" : "ltr"} className="relative isolate h-full min-h-0 w-full overflow-hidden rounded-[12px] bg-[#171615] text-white sm:rounded-[22px]">
         {slides.length ? slides.map((product, index) => <div key={product._id || product.id || index} className={"absolute inset-0 transition-opacity duration-700 " + (index === activeSlide ? "opacity-100" : "pointer-events-none opacity-0")} aria-hidden={index !== activeSlide}>
           {isVideoAsset(product.image)

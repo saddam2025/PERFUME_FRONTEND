@@ -132,7 +132,7 @@
 @keyframes campaign-eyebrow-reveal { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .campaign-eyebrow { animation:none; } }
 .campaign-section-fade { opacity:0; }
-.campaign-section-fade.is-entering { animation:campaign-section-fade-in .9s cubic-bezier(.22,1,.36,1) both; }
+.campaign-section-fade.is-visible { animation:campaign-section-fade-in .9s cubic-bezier(.22,1,.36,1) both; }
 @keyframes campaign-section-fade-in { from { opacity:0; } to { opacity:1; } }
 @media (prefers-reduced-motion: reduce) { .campaign-section-fade { opacity:1; animation:none; } }
 .bento-round-arrow { display:grid; width:29px; height:29px; place-items:center; border-radius:50%; background:white; color:#111; }
