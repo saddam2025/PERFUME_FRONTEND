@@ -27,10 +27,6 @@ html.js .motion-pending {
   transform: translateY(var(--motion-distance));
 }
 
-html.home-intro-pending .landing-frame {
-  visibility: hidden;
-}
-
 /* The carousel is an explicit reveal target. Hide it at style calculation time,
    before MutationObserver can add motion-pending/motion-enter after first paint. */
 html.js.motion-public [data-motion-reveal]:not(.motion-enter):not(.motion-visible) {

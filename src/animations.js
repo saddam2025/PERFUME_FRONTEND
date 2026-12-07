@@ -1,6 +1,6 @@
 // Images are visual children of cards, not independent reveal targets. Revealing
 // both the card and its image multiplies their opacity and looks like a second fade.
-const revealSelector = 'main section:not([data-motion-hero]):not(.landing-frame), main h1:not(.landing-frame h1), [data-motion-reveal], [data-motion-card]';
+const revealSelector = 'main section:not([data-motion-hero]):not(.landing-frame):not(.home-editorial-hero), main h1:not(.landing-frame h1):not(.home-editorial-hero h1), [data-motion-reveal], [data-motion-card]';
 const privatePaths = /^\/(admin|affiliate|checkout|order-success|login|register|profile|cart)(\/|$)/;
 
 export function initAnimations() {

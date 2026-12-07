@@ -26,7 +26,7 @@ export const translations = {
       subtitle: "Distinctive scents, lasting impressions.",
       body: "Discover expressive perfumes chosen for their character, craft, and lasting presence.",
       cta: "Shop Now",
-      secondaryCta: "Explore Fragrances",
+      secondaryCta: "Explore Collection",
       affiliateCta: "Join us as an affiliate",
     },
     featured: {
@@ -513,7 +513,7 @@ export const translations = {
       subtitle: "روائح مميزة وأثر يدوم.",
       body: "اكتشف عطورًا تعبّر عن شخصيتك، اخترناها بعناية لجودتها وثباتها.",
       cta: "تسوق الآن",
-      secondaryCta: "اكتشف العطور",
+      secondaryCta: "اكتشف المجموعة",
       affiliateCta: "انضم لينا كمسوق",
     },
     featured: {

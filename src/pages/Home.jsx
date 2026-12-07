@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowLeft, Users, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ArrowLeft, ArrowDown } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import api from "../api/axios";
 import { mapApiProductToUiProduct } from "../lib/productHelpers";
 import ProductCard from "../components/product/ProductCard";
 import logo from "../assets/serb-logo.png";
-import NotchedCard from "../components/home/NotchedCard";
 import { landingMotion } from "../constants/landingMotion";
-import { BENTO_WHITE_MASK_PATH } from "../constants/bentoGeometry";
 import menCategoryImage from "../assets/category-men.png";
 import womenCategoryImage from "../assets/category-women.png";
 import kidsCategoryImage from "../assets/category-kids.png";
@@ -45,9 +43,6 @@ export default function Home() {
   const [slides, setSlides] = useState([]);
   const [fragranceTypes, setFragranceTypes] = useState([]);
   const [landingImage, setLandingImage] = useState("");
-  const [landingImageLoaded, setLandingImageLoaded] = useState(false);
-  const [landingImageFailed, setLandingImageFailed] = useState(false);
-  const [landingImageRatio, setLandingImageRatio] = useState(2);
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeGender, setActiveGender] = useState("men");
   const [splashVisible, setSplashVisible] = useState(() => document.documentElement.classList.contains("splash-active"));
@@ -137,6 +132,10 @@ export default function Home() {
     { key: "kids", title: t("home.categoryKids"), image: kidsCategoryImage, to: "/shop", description: locale === "ar" ? "عطور لطيفة للصغار" : "Gentle fragrance picks for little ones." },
   ];
 
+  const productFallbackImage = featured[0]?.imageUrls?.[0] || "";
+  const heroMedia = landingImage || slides[activeSlide]?.image || (productFallbackImage ? (productFallbackImage.startsWith("http") ? productFallbackImage : API_ORIGIN + productFallbackImage) : "");
+  const heroMediaIsVideo = isVideoAsset(heroMedia);
+
   useLayoutEffect(() => {
     const html = document.documentElement;
     html.classList.add("home-intro-pending");
@@ -150,21 +149,17 @@ export default function Home() {
       releasePageMotion();
       return undefined;
     }
-    const frame = document.querySelector(".landing-frame");
+    const hero = document.querySelector(".home-editorial-hero");
     const navbar = document.querySelector(".site-navbar");
-    const headline = frame?.querySelector(".landing-headline");
-    const bento = frame?.querySelector(".landing-bento");
-    const visual = bento?.querySelector(".bento-visual-layer");
-    const photo = bento?.querySelector(".landing-photo");
-    const cards = bento ? [...bento.querySelectorAll(".bento-card")] : [];
-    const imageParallaxTarget = bento?.querySelector(".landing-image-layer");
-    const textItems = bento ? [
-      bento.querySelector(".bento-copy-content .label-tracked"),
-      bento.querySelector(".bento-copy-content h1"),
-      bento.querySelector(".bento-copy-content > p:not(.label-tracked)"),
-      ...bento.querySelectorAll(".bento-copy-actions > *"),
+    const media = hero?.querySelector(".home-editorial-media");
+    const photo = hero?.querySelector(".home-editorial-image");
+    const textItems = hero ? [
+      hero.querySelector(".home-hero-eyebrow"),
+      hero.querySelector(".home-hero-title"),
+      hero.querySelector(".home-hero-description"),
+      ...hero.querySelectorAll(".home-hero-actions > *"),
     ].filter(Boolean) : [];
-    if (!frame || !navbar || !headline || !visual || !textItems.length) {
+    if (!hero || !navbar || !media || !textItems.length) {
       homeIntroHasPlayed = true;
       releasePageMotion();
       return undefined;
@@ -173,33 +168,31 @@ export default function Home() {
     let timeline;
     let loadTimer;
     let waitingForPhoto = false;
+    const readyEvent = heroMediaIsVideo ? "loadeddata" : "load";
     const cleanPhotoListeners = () => {
       if (!photo || !waitingForPhoto) return;
-      photo.removeEventListener("load", startTimeline);
+      photo.removeEventListener(readyEvent, startTimeline);
       photo.removeEventListener("error", startTimeline);
       waitingForPhoto = false;
     };
 
     const context = gsap.context(() => {
-      gsap.set(frame, { autoAlpha: 0 });
+      gsap.set(hero, { autoAlpha: 0 });
       gsap.set(navbar, { autoAlpha: 0, y: landingMotion.position.navbarStart });
-      gsap.set(headline, { clipPath: "inset(0 0 100% 0)", y: landingMotion.distance });
-      gsap.set(visual, { autoAlpha: 0, scale: landingMotion.imageScale, transformOrigin: "50% 50%" });
+      gsap.set(media, { autoAlpha: 0, scale: landingMotion.imageScale, transformOrigin: "50% 50%" });
       gsap.set(textItems, { autoAlpha: 0, y: landingMotion.textDistance });
 
       timeline = gsap.timeline({ paused: true });
-      timeline.to(frame, { autoAlpha: 1, duration: landingMotion.duration.frame, ease: landingMotion.ease.enter })
+      timeline.to(hero, { autoAlpha: 1, duration: landingMotion.duration.frame, ease: landingMotion.ease.enter })
         .to(navbar, { autoAlpha: 1, y: 0, duration: landingMotion.duration.navbar, ease: landingMotion.ease.enter }, `-=${landingMotion.overlap.navbar}`)
-        .addLabel("headline")
-        .to(headline, { clipPath: "inset(0 0 0% 0)", y: 0, duration: landingMotion.duration.headline, ease: landingMotion.ease.enter }, "headline")
-        .addLabel("visual", "headline+=0.12")
-        .to(visual, { autoAlpha: 1, scale: landingMotion.imageScaleEnd, duration: landingMotion.duration.image, ease: landingMotion.ease.image }, "visual")
-        .to(textItems, { autoAlpha: 1, y: 0, duration: landingMotion.duration.text, ease: landingMotion.ease.text, stagger: landingMotion.stagger }, `visual+=${landingMotion.textDelay}`);
+        .addLabel("media")
+        .to(media, { autoAlpha: 1, scale: landingMotion.imageScaleEnd, duration: landingMotion.duration.image, ease: landingMotion.ease.image }, "media")
+        .to(textItems, { autoAlpha: 1, y: 0, duration: landingMotion.duration.text, ease: landingMotion.ease.text, stagger: landingMotion.stagger }, `media+=${landingMotion.textDelay}`);
       timeline.eventCallback("onComplete", () => {
         homeIntroHasPlayed = true;
         releasePageMotion();
       });
-    }, frame);
+    }, hero);
 
     function startTimeline() {
       window.clearTimeout(loadTimer);
@@ -207,40 +200,23 @@ export default function Home() {
       timeline?.play(0);
     }
 
-    if (photo?.getAttribute("src") && !photo.complete) {
+    const mediaReady = heroMediaIsVideo ? photo?.readyState >= 2 : photo?.complete;
+    if (photo?.getAttribute("src") && !mediaReady) {
       waitingForPhoto = true;
-      photo.addEventListener("load", startTimeline, { once: true });
+      photo.addEventListener(readyEvent, startTimeline, { once: true });
       photo.addEventListener("error", startTimeline, { once: true });
       loadTimer = window.setTimeout(startTimeline, landingMotion.imageFallback * 1000);
     } else {
       startTimeline();
     }
 
-    const canParallax = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const onMove = (event) => {
-      if (!canParallax || !bento) return;
-      const rect = bento.getBoundingClientRect();
-      const x = (event.clientX - rect.left) / rect.width - 0.5;
-      const y = (event.clientY - rect.top) / rect.height - 0.5;
-      if (cards.length) gsap.to(cards, { rotateY: x * landingMotion.maxTilt, rotateX: y * -landingMotion.maxTilt, transformPerspective: 900, duration: landingMotion.duration.hover, ease: landingMotion.ease.reveal, overwrite: true });
-      if (imageParallaxTarget) gsap.to(imageParallaxTarget, { x: x * landingMotion.parallax, y: y * landingMotion.parallax, duration: landingMotion.duration.hover, ease: landingMotion.ease.reveal, overwrite: true });
-    };
-    const onLeave = () => {
-      if (cards.length) gsap.to(cards, { rotateX: 0, rotateY: 0, duration: landingMotion.duration.reset, ease: landingMotion.ease.reset, overwrite: true });
-      if (imageParallaxTarget) gsap.to(imageParallaxTarget, { x: 0, y: 0, duration: landingMotion.duration.reset, ease: landingMotion.ease.reset, overwrite: true });
-    };
-    bento?.addEventListener("pointermove", onMove);
-    bento?.addEventListener("pointerleave", onLeave);
-
     return () => {
       window.clearTimeout(loadTimer);
       cleanPhotoListeners();
-      bento?.removeEventListener("pointermove", onMove);
-      bento?.removeEventListener("pointerleave", onLeave);
       timeline?.kill();
       context.revert();
     };
-  }, [splashVisible]);
+  }, [splashVisible, heroMedia]);
 
   useEffect(() => () => {
     document.documentElement.classList.remove("home-intro-pending");
@@ -341,18 +317,6 @@ export default function Home() {
   }, [locale, t]);
 
   useEffect(() => {
-    setLandingImageLoaded(false);
-    setLandingImageFailed(false);
-    if (!landingImage) return undefined;
-    let cancelled = false;
-    const image = new Image();
-    image.onload = () => { if (!cancelled) { setLandingImageRatio(image.naturalWidth / Math.max(1, image.naturalHeight)); setLandingImageLoaded(true); } };
-    image.onerror = () => { if (!cancelled) setLandingImageFailed(true); };
-    image.src = landingImage;
-    return () => { cancelled = true; image.onload = null; image.onerror = null; };
-  }, [landingImage]);
-
-  useEffect(() => {
     if (slides.length < 2) return undefined;
     const timer = window.setInterval(() => setActiveSlide((i) => (i + 1) % slides.length), 6500);
     return () => window.clearInterval(timer);
@@ -367,35 +331,48 @@ export default function Home() {
           <span className="site-splash-loader" />
         </div>
       </div>}
-      <section className="landing-frame" aria-label={locale === "ar" ? "الواجهة الرئيسية" : "Store landing page"}>
-        <div className="landing-headline" dir={isRTL ? "rtl" : "ltr"}><span>{t("hero.title").split(" ")[0]}</span> <em>{t("hero.title").split(" ").slice(1).join(" ") || t("hero.subtitle")}</em></div>
-        <div className={`landing-bento${landingImageLoaded ? " has-image" : ""}${landingImage && !landingImageLoaded && !landingImageFailed ? " is-loading" : ""}`} dir={isRTL ? "rtl" : "ltr"}>
-          <div className="bento-visual-layer">
-            <div className={`landing-image-layer${landingImage ? " has-src" : ""}`} aria-hidden="true">
-              {landingImage && <img className="landing-photo" src={landingImage} alt="" loading="eager" />}
-            </div>
-            <svg className="bento-image-mask" viewBox="0 0 1000 667" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fillRule="evenodd" d={BENTO_WHITE_MASK_PATH} /></svg>
-          </div>
-          <NotchedCard mirrored={isRTL} className="bento-card bento-copy" notchedCorners="none">{() => <div className="bento-copy-content"><p className="label-tracked">{t("hero.eyebrow")}</p><h1>{t("hero.subtitle")}</h1><p>{t("hero.body")}</p><div className="bento-copy-actions"><Link to="/shop" className="bento-pill">{t("hero.cta")}</Link><Link to="/collections" className="bento-pill bento-pill-light">{t("navbar.collections")}</Link><Link to="/shop" className="bento-round-arrow" aria-label={t("hero.cta")}><ArrowIcon size={18}/></Link></div></div>}</NotchedCard>
+      <section className="home-editorial-hero" data-motion-hero aria-label={locale === "ar" ? "الواجهة الرئيسية" : "Store landing page"} dir={isRTL ? "rtl" : "ltr"}>
+        <div className="home-editorial-media" aria-hidden="true">
+          {heroMedia && (heroMediaIsVideo
+            ? <video className="home-editorial-image" src={heroMedia} autoPlay muted loop playsInline preload="metadata" />
+            : <img className="home-editorial-image" src={heroMedia} alt="" fetchPriority="high" loading="eager" />)}
+          <div className="home-editorial-shade" />
         </div>
+        <div className="home-editorial-copy">
+          <p className="home-hero-eyebrow label-tracked">{t("hero.eyebrow")}</p>
+          <h1 className="home-hero-title">{t("hero.subtitle")}</h1>
+          <p className="home-hero-description">{t("hero.body")}</p>
+          <div className="home-hero-actions">
+            <Link to="/shop" className="home-hero-primary">{t("hero.cta")} <ArrowIcon size={17} /></Link>
+            <Link to="/affiliate/join" className="home-hero-secondary">{t("navbar.joinAffiliate")} <ArrowIcon size={16} /></Link>
+          </div>
+        </div>
+        <a className="home-hero-scroll" href="#featured-collection" aria-label={locale === "ar" ? "اكتشف المجموعة" : "Explore the collection"}><ArrowDown size={17} /></a>
       </section>
 
-      {/* Existing campaign carousel retained below the new landing composition. */}
-      <section className="mx-auto mt-10 box-border h-[clamp(225px,36vh,465px)] w-[calc(100%-20px)] max-w-[1680px] rounded-[18px] border-[3px] border-[#111] bg-white p-[5px] sm:h-[clamp(285px,46.5vh,570px)] sm:w-[calc(100%-40px)] sm:rounded-[30px] sm:border-[6px] sm:p-3 lg:p-5" data-motion-reveal aria-roledescription="carousel" aria-label={locale === "ar" ? "عطور مميزة" : "Featured fragrances"}>
-        <div dir={isRTL ? "rtl" : "ltr"} className="relative isolate h-full min-h-0 w-full overflow-hidden rounded-[12px] bg-[#171615] text-white sm:rounded-[22px]">
-        {slides.length ? slides.map((product, index) => <div key={product._id || product.id || index} className={"absolute inset-0 transition-opacity duration-700 " + (index === activeSlide ? "opacity-100" : "pointer-events-none opacity-0")} aria-hidden={index !== activeSlide}>
-          {isVideoAsset(product.image)
-            ? <video className="absolute inset-0 h-full w-full object-contain object-center opacity-75" src={product.image} autoPlay={index === activeSlide} muted loop playsInline preload={index === activeSlide ? "auto" : "metadata"} aria-hidden="true" />
-            : <img className="absolute inset-0 h-full w-full object-contain object-center opacity-75" src={product.image} alt={index === activeSlide ? (locale === "ar" ? product.nameAr || product.nameEn : product.nameEn) : ""} fetchPriority={index === 0 ? "high" : "auto"} />}
-          <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-black/5" />
-          <div className="relative mx-auto flex h-full min-h-0 max-w-7xl flex-col justify-center px-4 sm:px-10 lg:px-14">
-            <p key={`campaign-eyebrow-${activeSlide}`} className="campaign-eyebrow label-tracked absolute inset-x-0 top-[64%] -translate-y-1/2 text-center text-[7px] text-[#d2bd98] sm:text-[10px]">{t("hero.eyebrow")}</p><h1 className="hidden">{locale === "ar" ? product.nameAr || product.nameEn : product.nameEn}</h1>
-            <p className="hidden">{locale === "ar" ? product.descriptionAr || product.descriptionEn : product.descriptionEn}</p>
-            <div className="absolute bottom-2 end-2 flex items-center gap-1.5 sm:bottom-3 sm:end-3 sm:gap-2"><Link to={product.destination || (product.id ? "/product/" + product.id : "/shop")} className="inline-flex min-h-7 items-center gap-1 rounded-full bg-white px-2.5 text-[9px] font-semibold text-ink sm:min-h-8 sm:px-3 sm:text-[10px]">{(locale === "ar" ? product.ctaAr : product.ctaEn) || t("hero.cta")} <ArrowIcon size={12} /></Link><Link to="/shop" className="rounded-full border border-white/70 px-2.5 py-1.5 text-[9px] font-semibold text-white transition-colors hover:bg-white hover:text-ink sm:px-3 sm:text-[10px]">{t("hero.secondaryCta")}</Link></div>
+      {/* Featured collection */}
+      <section id="featured-collection" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+        <div className="flex flex-col gap-2 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="label-tracked text-accent-deep">{t("featured.eyebrow")}</p>
+            <h2 className="font-display mt-2 text-3xl font-extrabold tracking-tightest sm:text-4xl">
+              {t("featured.title")}
+            </h2>
+            <p className="mt-2 max-w-md text-sm text-slate">{t("featured.body")}</p>
           </div>
-        </div>) : <div className="relative mx-auto flex h-full min-h-0 max-w-7xl flex-col justify-center px-4 sm:px-10 lg:px-14" dir={isRTL ? "rtl" : "ltr"}><p className="campaign-eyebrow label-tracked absolute inset-x-0 top-[64%] -translate-y-1/2 text-center text-[7px] text-[#d2bd98] sm:text-[10px]">{t("hero.eyebrow")}</p><h1 className="hidden">{t("hero.subtitle")}</h1><p className="hidden">{t("hero.body")}</p><div className="absolute bottom-2 end-2 flex items-center gap-1.5 sm:bottom-3 sm:end-3 sm:gap-2"><Link to="/shop" className="inline-flex min-h-7 items-center gap-1 rounded-full bg-white px-2.5 text-[9px] font-semibold text-ink sm:min-h-8 sm:px-3 sm:text-[10px]">{t("hero.cta")} <ArrowIcon size={12} /></Link><Link to="/shop" className="rounded-full border border-white/70 px-2.5 py-1.5 text-[9px] font-semibold text-white sm:px-3 sm:text-[10px]">{t("hero.secondaryCta")}</Link></div></div>}
-        {slides.length > 1 && <div className="absolute inset-x-0 bottom-5 z-10 flex items-center justify-center gap-4" dir="ltr"><button type="button" onClick={() => setActiveSlide((activeSlide - 1 + slides.length) % slides.length)} aria-label="Previous slide"><ChevronLeft size={20} /></button><div className="flex gap-2">{slides.map((slide, index) => <button key={slide._id || slide.id || index} type="button" onClick={() => setActiveSlide(index)} aria-label={"Slide " + (index + 1)} aria-current={index === activeSlide ? "true" : undefined} className={"h-1 w-8 " + (index === activeSlide ? "bg-white" : "bg-white/40")} />)}</div><button type="button" onClick={() => setActiveSlide((activeSlide + 1) % slides.length)} aria-label="Next slide"><ChevronRight size={20} /></button></div>}
-        <Link to="/affiliate/join" className="absolute start-2 top-2 z-20 inline-flex min-h-7 items-center gap-1 rounded-full bg-white px-2 text-[8px] font-bold text-[#171615] shadow-[0_5px_14px_rgba(0,0,0,0.28)] transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:start-3 sm:top-3 sm:min-h-8 sm:gap-1.5 sm:px-3 sm:text-[10px]"><Users size={12} /><span>{t("hero.affiliateCta")}</span><ArrowIcon size={12} /></Link>
+          <Link
+            to="/shop"
+            className="flex shrink-0 items-center gap-1.5 self-start text-sm font-semibold text-ink hover:opacity-70 sm:self-end"
+          >
+            {t("featured.viewAll")}
+            <ArrowIcon size={15} strokeWidth={2} />
+          </Link>
+        </div>
+
+        <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:gap-x-8" data-motion-stagger>
+          {featured.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
         </div>
       </section>
 
@@ -424,32 +401,6 @@ export default function Home() {
             ))}
           </div>
           <p className="mt-4 px-5 text-[11px] text-slate sm:px-8">{locale === "ar" ? "اكتشف العائلة العطرية الأقرب لذوقك" : "Find the fragrance family that fits your mood"}</p>
-        </div>
-      </section>
-
-      {/* Best Sellers */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-        <div className="flex flex-col gap-2 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="label-tracked text-accent-deep">{t("featured.eyebrow")}</p>
-            <h2 className="font-display mt-2 text-3xl font-extrabold tracking-tightest sm:text-4xl">
-              {t("featured.title")}
-            </h2>
-            <p className="mt-2 max-w-md text-sm text-slate">{t("featured.body")}</p>
-          </div>
-          <Link
-            to="/shop"
-            className="flex shrink-0 items-center gap-1.5 self-start text-sm font-semibold text-ink hover:opacity-70 sm:self-end"
-          >
-            {t("featured.viewAll")}
-            <ArrowIcon size={15} strokeWidth={2} />
-          </Link>
-        </div>
-
-        <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:gap-x-8" data-motion-stagger>
-          {featured.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
         </div>
       </section>
 
@@ -490,6 +441,15 @@ export default function Home() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
         <div className="flex items-end justify-between border-b border-line pb-6"><h2 className="font-display text-3xl font-extrabold tracking-tightest">{t("home.newArrivals")}</h2><Link to="/shop?sort=newest" className="text-sm font-semibold">{t("featured.viewAll")}</Link></div>
         <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:gap-x-8" data-motion-stagger>{newArrivals.map((product) => <ProductCard key={product.id} product={product} />)}</div>
+      </section>
+
+      <section className="home-affiliate-invite" dir={isRTL ? "rtl" : "ltr"}>
+        <div>
+          <p className="label-tracked">{t("affiliate.eyebrow")}</p>
+          <h2>{t("affiliate.title")}</h2>
+          <p>{t("affiliate.body")}</p>
+        </div>
+        <Link to="/affiliate/join">{t("affiliate.joinCta")} <ArrowIcon size={16} /></Link>
       </section>
     </>
   );

@@ -208,7 +208,7 @@ export default function Navbar() {
         <NavLinks compact className="site-nav-pill hidden min-w-0 items-center justify-center gap-4 xl:gap-6 lg:flex" />
 
         <div className="ms-auto flex shrink-0 items-center gap-1.5 lg:ms-0 lg:gap-3">
-          {showAffiliateJoin && <Link to="/affiliate/join" className="site-nav-utility hidden max-w-[5.5rem] truncate whitespace-nowrap text-[10px] font-semibold text-slate transition-colors hover:text-ink sm:max-w-none sm:text-xs xl:inline-flex">{t("navbar.joinAffiliate")}</Link>}
+          <Link to="/affiliate/join" className="site-nav-utility hidden whitespace-nowrap text-xs font-semibold text-slate transition-colors hover:text-ink xl:inline-flex">{t("navbar.joinAffiliate")}</Link>
           {secondaryLink && (
             <Link to={secondaryLink.to} className="hidden items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate transition-colors hover:text-ink lg:flex">
               <LayoutDashboard size={16} strokeWidth={1.75} />

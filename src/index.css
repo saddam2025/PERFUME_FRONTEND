@@ -291,3 +291,47 @@ html[dir="rtl"] .bento-image-mask { transform:scaleX(-1); }
 @media (min-width: 1024px) {
   .mobile-search-panel { inset-inline-start: auto; width: auto; margin-top: 0; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
 }
+
+/* Homepage art direction */
+.home-editorial-hero { position:relative; isolation:isolate; min-height:clamp(580px,calc(100svh - 76px),920px); overflow:hidden; background:#211a14; color:#fff; }
+.home-editorial-media,
+.home-editorial-image,
+.home-editorial-shade { position:absolute; inset:0; width:100%; height:100%; }
+.home-editorial-media { z-index:-1; overflow:hidden; background:radial-gradient(ellipse at 70% 25%,#876749,#30251e 55%,#161311); }
+.home-editorial-image { object-fit:cover; object-position:center 48%; transform:scale(1); }
+.home-editorial-shade { background:linear-gradient(90deg,rgba(14,11,9,.8) 0%,rgba(20,15,11,.61) 42%,rgba(20,15,11,.06) 100%),linear-gradient(0deg,rgba(10,8,7,.35),transparent 34%); }
+.home-editorial-copy { width:min(720px,58vw); padding:clamp(76px,11vh,138px) clamp(28px,8vw,120px) 120px; }
+.home-hero-eyebrow { margin:0 0 18px; color:#e0c9a8; font-size:clamp(10px,.8vw,13px); letter-spacing:.25em; }
+.home-hero-title { max-width:11ch; margin:0; font-family:Georgia,"Times New Roman",serif; font-size:clamp(54px,7vw,104px); font-weight:400; line-height:.97; letter-spacing:-.045em; text-wrap:balance; }
+html[lang="ar"] .home-hero-title { max-width:13ch; font-family:var(--font-arabic); font-weight:700; line-height:1.15; letter-spacing:0; }
+.home-hero-description { max-width:46ch; margin:22px 0 0; color:rgba(255,255,255,.8); font-size:clamp(14px,1.15vw,17px); line-height:1.75; }
+.home-hero-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:30px; }
+.home-hero-actions a { display:inline-flex; min-height:52px; align-items:center; justify-content:center; gap:14px; padding:0 24px; border:1px solid #f5eee4; border-radius:999px; font-size:14px; font-weight:600; transition:background .25s ease,color .25s ease,transform .25s ease; }
+.home-hero-primary { background:#f5eee4; color:#171512; }
+.home-hero-primary:hover { transform:translateY(-2px); background:#fff; }
+.home-hero-secondary { color:#fff; }
+.home-hero-secondary:hover { background:rgba(255,255,255,.14); }
+.home-hero-scroll { position:absolute; inset-inline-start:50%; bottom:28px; display:grid; width:40px; height:40px; transform:translateX(-50%); place-items:center; border:1px solid rgba(255,255,255,.55); border-radius:50%; color:#fff; }
+.home-affiliate-invite { display:flex; max-width:1240px; align-items:center; justify-content:space-between; gap:28px; margin:0 auto 72px; padding:30px clamp(24px,5vw,56px); border-top:1px solid var(--color-line); border-bottom:1px solid var(--color-line); }
+.home-affiliate-invite .label-tracked { margin:0; color:var(--color-accent-deep); }
+.home-affiliate-invite h2 { margin:7px 0 4px; font-size:clamp(22px,3vw,32px); font-weight:700; }
+.home-affiliate-invite p:not(.label-tracked) { margin:0; color:var(--color-slate); font-size:14px; line-height:1.7; }
+.home-affiliate-invite > a { display:inline-flex; min-height:46px; flex:none; align-items:center; gap:12px; padding:0 20px; border-radius:999px; background:#171512; color:#fff; font-size:13px; font-weight:600; }
+@media (max-width:640px) {
+  .home-editorial-hero { min-height:clamp(560px,calc(100svh - 155px),680px); }
+  .home-editorial-image { object-fit:cover; object-position:center; }
+  .home-editorial-shade { background:linear-gradient(90deg,rgba(15,11,8,.74),rgba(15,11,8,.2)),linear-gradient(0deg,rgba(10,8,7,.46),transparent 55%); }
+  .home-editorial-copy { width:100%; padding:clamp(88px,13vh,116px) 22px 90px; }
+  .home-hero-eyebrow { max-width:34ch; margin-bottom:12px; font-size:9px; letter-spacing:.14em; }
+  .home-hero-title { max-width:12ch; font-size:clamp(36px,10.5vw,52px); line-height:1; }
+  html[lang="ar"] .home-hero-title { max-width:13ch; font-size:clamp(34px,9vw,48px); line-height:1.15; }
+  .home-hero-description { max-width:34ch; margin-top:12px; font-size:13px; line-height:1.55; }
+  .home-hero-actions { gap:8px; margin-top:18px; }
+  .home-hero-actions a { min-height:42px; gap:9px; padding-inline:14px; font-size:11px; }
+  .home-hero-scroll { bottom:18px; }
+  .home-affiliate-invite { align-items:flex-start; flex-direction:column; gap:18px; margin-bottom:36px; padding:25px 22px; }
+  .home-affiliate-invite > a { min-height:44px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .home-hero-actions a { transition:none; }
+}
