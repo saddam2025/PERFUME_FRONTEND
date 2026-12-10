@@ -1,5 +1,5 @@
 // ManagerDashboard.jsx
-import { Package, Users, Boxes, Check, X, Pencil, Tag, Plus, Trash2, Lock, ChevronDown, ChevronUp, BarChart3, Save } from "lucide-react";
+import { Package, Users, Boxes, Check, X, Pencil, Tag, Plus, Trash2, Lock, ChevronDown, ChevronUp, BarChart3, Save, Download } from "lucide-react";
 import { Link } from "react-router-dom";
 import React from "react"; 
 import { useState, useEffect, useRef } from "react";
@@ -9,6 +9,11 @@ import { formatPrice } from "../lib/formatPrice";
 import { cn } from "../lib/cn";
 import api from "../api/axios";
 import { CLOTHING_COLORS, getColorKey, normalizeColorOption } from "../constants/clothingColors";
+
+const whatsappHref = (value) => {
+  const digits = String(value || "").replace(/\D/g, "");
+  return `https://wa.me/${digits.startsWith("0") ? `20${digits.slice(1)}` : digits}`;
+};
 const ROLES = {
   OWNER: "Manager",
   ADMIN: "Admin",
@@ -57,6 +62,12 @@ function TabButton({ active, onClick, icon: Icon, label }) {
 }
 
 const ORDER_STATUSES = ['Pending', 'Shipped', 'Delivered', 'Cancelled'];
+const csvCell = (value) => {
+  const text = String(value ?? "").replace(/[\r\n]+/g, " ");
+  const safeText = /^[=+\-@\t]/.test(text) ? `'${text}` : text;
+  return `"${safeText.replace(/"/g, '""')}"`;
+};
+
 function OrderStatusBadge({ status, t }) {
   const styles = {
     Pending: "border-slate-light text-slate",
@@ -79,6 +90,10 @@ function OrdersTab() {
   const [expandedOrderId, setExpandedOrderId] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
   const [withPromotions, setWithPromotions] = useState(false);
+  const [pendingStatusChange, setPendingStatusChange] = useState(null);
+  const [statusChangeError, setStatusChangeError] = useState("");
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState("");
 
   const fetchOrders = React.useCallback(async () => {
     try {
@@ -98,17 +113,23 @@ function OrdersTab() {
     fetchOrders();
   }, [fetchOrders]);
 
-  const updateStatus = async (orderId, status) => {
+  const updateStatus = (order, status) => {
+    if (status === order.status) return;
+    setStatusChangeError("");
+    setPendingStatusChange({ order, status });
+  };
+
+  const confirmStatusChange = async () => {
+    if (!pendingStatusChange) return;
+    const { order, status } = pendingStatusChange;
     try {
-      setUpdatingId(orderId);
-      // Assumed path based on the existing comment in orderRoutes.js
-      // ("PUT /api/admin/orders/:id/status intentionally lives in
-      // adminRoutes.js") — confirm this matches your actual adminRoutes.js.
-      await api.put(`/admin/orders/${orderId}/status`, { status });
-      setOrders((prev) => prev.map((o) => (o._id === orderId ? { ...o, status } : o)));
+      setUpdatingId(order._id);
+      const { data } = await api.put(`/admin/orders/${order._id}/status`, { status });
+      setOrders((prev) => prev.map((o) => (o._id === order._id ? { ...o, ...data.order, status } : o)));
+      setPendingStatusChange(null);
     } catch (err) {
       console.error("Error updating order status:", err);
-      alert(locale === "ar" ? "فشل تحديث حالة الطلب" : "Failed to update order status.");
+      setStatusChangeError(err.response?.data?.message || (locale === "ar" ? "فشل تحديث حالة الطلب" : "Failed to update order status."));
     } finally {
       setUpdatingId(null);
     }
@@ -117,6 +138,74 @@ function OrdersTab() {
   const toggleExpand = (orderId) => {
     setExpandedOrderId((prev) => (prev === orderId ? null : orderId));
   };
+
+  const downloadUndeliveredOrders = async () => {
+    setDownloading(true);
+    setDownloadError("");
+    try {
+      // Fetch without the current promotions-only filter so the export always includes every order.
+      const { data } = await api.get("/orders");
+      const undeliveredOrders = (data.orders || []).filter((order) => order.status !== "Delivered");
+      const headers = locale === "ar"
+        ? ["رقم الطلب", "تاريخ الطلب", "الحالة", "اسم العميل", "البريد الإلكتروني", "رقم الهاتف", "رقم واتساب", "المدينة", "العنوان", "المنتجات", "عدد القطع", "قيمة المنتجات", "الخصم", "الشحن", "الإجمالي", "طريقة الدفع", "حالة الدفع", "المسوق", "العروض المطبقة"]
+        : ["Order ID", "Order date", "Status", "Customer name", "Email", "Phone", "WhatsApp", "City", "Address", "Products", "Item count", "Subtotal", "Discount", "Shipping", "Order total", "Payment method", "Payment status", "Marketer", "Applied offers"];
+      const rows = undeliveredOrders.map((order) => {
+        const products = (order.items || []).map((item) => {
+          const freeItems = (item.freeItems || []).map((freeItem) => `${freeItem.quantity}x ${freeItem.name}${freeItem.volumeMl ? ` ${freeItem.volumeMl}ml` : ""} (${locale === "ar" ? "مجاني" : "free"})`);
+          return [`${item.quantity}x ${item.name}${item.volumeMl ? ` ${item.volumeMl}ml` : ""}`, ...freeItems].join(" + ");
+        }).join(" | ");
+        const itemCount = (order.items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+        const statusLabel = t(`admin.status${order.status}`) || order.status;
+        const paymentMethod = order.paymentMethod === "COD" ? (locale === "ar" ? "الدفع عند الاستلام" : "Cash on delivery") : order.paymentMethod;
+        const paymentStatus = t(`admin.status${order.paymentStatus}`) || order.paymentStatus;
+        const marketer = order.affiliateId?.name || order.affiliateId?.email || (locale === "ar" ? "عميل مباشر" : "Direct customer");
+        const appliedOffers = (order.appliedPromotions || []).map((promotion) => `${promotion.name}: ${promotion.ruleDescription}`).join(" | ");
+        return [
+          String(order._id || "").slice(-8),
+          order.createdAt ? new Date(order.createdAt).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB") : "",
+          statusLabel,
+          order.shippingDetails?.name || order.customerId?.name || "",
+          order.customerId?.email || "",
+          order.shippingDetails?.phone || "",
+          order.shippingDetails?.whatsappNumber || "",
+          order.shippingDetails?.city || "",
+          order.shippingDetails?.address || "",
+          products,
+          itemCount,
+          Number(order.subtotal || 0).toFixed(2),
+          Number(order.totalDiscount || 0).toFixed(2),
+          Number(order.shippingCost || 0).toFixed(2),
+          Number(order.totalOrderPrice || 0).toFixed(2),
+          paymentMethod,
+          paymentStatus,
+          marketer,
+          appliedOffers,
+        ];
+      });
+      const csv = `\uFEFF${[headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `serb-undelivered-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("Error downloading undelivered orders:", err);
+      setDownloadError(err.response?.data?.message || (locale === "ar" ? "تعذر تحميل الطلبات. حاول مرة أخرى." : "Could not download orders. Please try again."));
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const downloadOrdersButton = (
+    <button type="button" onClick={downloadUndeliveredOrders} disabled={downloading} className="inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-3 text-sm font-semibold text-paper transition hover:bg-ink/85 disabled:cursor-wait disabled:opacity-60">
+      <Download size={16} />
+      {downloading ? (locale === "ar" ? "جارٍ تجهيز الملف..." : "Preparing file...") : (locale === "ar" ? "تحميل الطلبات" : "Download orders")}
+    </button>
+  );
 
   if (loading) {
     return (
@@ -137,6 +226,7 @@ function OrdersTab() {
   if (orders.length === 0) {
     return (
       <div className="space-y-4">
+      <div className="flex flex-col gap-2 sm:items-end">{downloadOrdersButton}{downloadError && <p role="alert" className="text-sm text-red-700">{downloadError}</p>}</div>
       <label className="network-layer-soft flex items-center gap-2 p-4 text-sm text-slate">
         <input type="checkbox" checked={withPromotions} onChange={(event) => setWithPromotions(event.target.checked)} />
         {locale === "ar" ? "الطلبات التي تحتوي على عروض فقط" : "Orders with promotions"}
@@ -150,6 +240,7 @@ function OrdersTab() {
 
   return (
     <>
+    <div className="mb-4 flex flex-col gap-2 sm:items-end">{downloadOrdersButton}{downloadError && <p role="alert" className="text-sm text-red-700">{downloadError}</p>}</div>
     <label className="network-layer-soft mb-4 flex items-center gap-2 p-4 text-sm text-slate">
       <input type="checkbox" checked={withPromotions} onChange={(event) => setWithPromotions(event.target.checked)} />
       {locale === "ar" ? "الطلبات التي تحتوي على عروض فقط" : "Orders with promotions"}
@@ -187,7 +278,7 @@ function OrdersTab() {
                     {order.appliedPromotions?.length > 0 && <span className="ms-2 bg-accent px-1.5 py-0.5 text-[10px] font-bold text-ink">{locale === "ar" ? "عرض" : "OFFER"}</span>}
                   </td>
                   <td className="px-4 py-3 text-sm text-ink">
-                    {order.customerId?.name || order.customerId?.email || "—"}
+                    {order.customerId?.name || order.customerId?.email || order.shippingDetails?.name || (locale === "ar" ? "طلب زائر" : "Guest order")}
                   </td>
                   <td className="px-4 py-3 text-sm text-slate">
                     {new Date(order.createdAt).toLocaleDateString()}
@@ -203,7 +294,7 @@ function OrdersTab() {
                     <select
                       value={order.status}
                       disabled={updatingId === order._id}
-                      onChange={(e) => updateStatus(order._id, e.target.value)}
+                      onChange={(e) => updateStatus(order, e.target.value)}
                       className="border border-line bg-paper px-2.5 py-1.5 text-xs text-ink focus:border-ink disabled:opacity-50"
                     >
                       {ORDER_STATUSES.map((status) => (
@@ -227,7 +318,7 @@ function OrdersTab() {
                             <span className="font-medium text-ink">
                               {order.affiliateId
                                 ? locale === "ar"
-                                  ? `أفلييت: ${order.affiliateId.name || order.affiliateId.email}`
+                                  ? `مسوق: ${order.affiliateId.name || order.affiliateId.email}`
                                   : `Affiliate: ${order.affiliateId.name || order.affiliateId.email}`
                                 : locale === "ar"
                                 ? "عميل مباشر"
@@ -265,6 +356,9 @@ function OrdersTab() {
                           <span className="font-medium text-ink">
                             {order.shippingDetails?.name || "—"} · {order.shippingDetails?.phone || "—"}
                           </span>
+                          {order.shippingDetails?.whatsappNumber && <div className="mt-1 text-xs text-slate">
+                            {locale === "ar" ? "واتساب" : "WhatsApp"}: <a className="underline underline-offset-2" href={whatsappHref(order.shippingDetails.whatsappNumber)} target="_blank" rel="noreferrer">{order.shippingDetails.whatsappNumber}</a>
+                          </div>}
                           <div className="text-xs text-slate mt-0.5">
                             {order.shippingDetails?.address || ""} {order.shippingDetails?.city ? `, ${order.shippingDetails.city}` : ""}
                           </div>
@@ -300,6 +394,33 @@ function OrdersTab() {
       </table>
     </div>
     </div>
+    {pendingStatusChange && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/55 px-4 py-6 backdrop-blur-[2px]" onClick={() => { if (!updatingId) setPendingStatusChange(null); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="order-status-dialog-title" dir={locale === "ar" ? "rtl" : "ltr"} onClick={(event) => event.stopPropagation()} className="network-layer-soft w-full max-w-md border border-line bg-paper p-5 shadow-2xl sm:p-7">
+        <div className="mb-5 flex items-start gap-3 border-b border-line pb-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/20 text-accent-deep"><Package size={20} /></span>
+          <div className="min-w-0 flex-1">
+            <h2 id="order-status-dialog-title" className="font-display text-lg font-bold text-ink">{locale === "ar" ? "تأكيد تحديث حالة الطلب" : "Confirm order status update"}</h2>
+            <p className="mt-1 text-xs text-slate">{locale === "ar" ? `الطلب #${String(pendingStatusChange.order._id).slice(-8)}` : `Order #${String(pendingStatusChange.order._id).slice(-8)}`}</p>
+          </div>
+          <button type="button" aria-label={locale === "ar" ? "إغلاق" : "Close"} disabled={Boolean(updatingId)} onClick={() => setPendingStatusChange(null)} className="rounded-full p-2 text-slate transition hover:bg-paper-dim hover:text-ink disabled:opacity-50"><X size={18} /></button>
+        </div>
+        <p className="text-sm leading-7 text-ink">
+          {locale === "ar" ? "هل تريد تغيير حالة الطلب من" : "Change this order from"}{" "}
+          <span className="font-semibold">{t(`admin.status${pendingStatusChange.order.status}`)}</span>{" "}
+          {locale === "ar" ? "إلى" : "to"}{" "}
+          <span className="font-semibold">{t(`admin.status${pendingStatusChange.status}`)}</span>؟
+        </p>
+        {pendingStatusChange.status === "Cancelled" && <p className="mt-3 border-s-2 border-accent bg-paper-dim/70 px-3 py-2 text-xs leading-6 text-slate">{locale === "ar" ? "سيتم إلغاء الطلب وإعادة الكميات إلى المخزون." : "The order will be cancelled and its quantities returned to stock."}</p>}
+        {statusChangeError && <p role="alert" className="mt-4 border border-red-200 bg-red-50 px-3 py-2 text-sm leading-6 text-red-700">{statusChangeError}</p>}
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" disabled={Boolean(updatingId)} onClick={() => setPendingStatusChange(null)} className="border border-line px-5 py-3 text-sm font-semibold text-ink transition hover:bg-paper-dim disabled:opacity-50">{locale === "ar" ? "رجوع" : "Keep current status"}</button>
+          <button type="button" disabled={Boolean(updatingId)} onClick={confirmStatusChange} className="inline-flex items-center justify-center gap-2 bg-ink px-5 py-3 text-sm font-semibold text-paper transition hover:bg-ink/85 disabled:opacity-50">
+            {updatingId ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-paper/40 border-t-paper" /> : <Check size={17} />}
+            {updatingId ? (locale === "ar" ? "جارٍ الحفظ..." : "Saving...") : (locale === "ar" ? "تأكيد التغيير" : "Confirm change")}
+          </button>
+        </div>
+      </section>
+    </div>}
     </>
   );
 }
@@ -324,7 +445,7 @@ function AffiliateRequestsTab() {
       setApplications(response.data.applications || response.data || []);
     } catch (err) {
       console.error("Error fetching applications:", err);
-      setError(locale === "ar" ? "فشل في تحميل طلبات الأفيليت" : "Failed to load affiliate applications.");
+      setError(locale === "ar" ? "فشل في تحميل طلبات المسوقين" : "Failed to load affiliate applications.");
     } finally {
       setLoading(false);
     }
@@ -918,6 +1039,7 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
     productType: initialData?.category || "t-shirt",
     price: initialData?.price || "",
     compareAtPrice: initialData?.compareAtPrice || "",
+    shippingCost: initialData?.shippingCost ?? "",
     baseProfitPerPiece: initialData?.baseProfitPerPiece || "",
     affiliateCommission: initialData?.affiliateCommission || "",
     productDiscount: initialData?.productDiscount || "",
@@ -1034,6 +1156,7 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
     setForm({
       nameEn: "", nameAr: "", descriptionEn: "", descriptionAr: "",
       productType: "t-shirt", price: "", compareAtPrice: "",
+      shippingCost: "",
       baseProfitPerPiece: "", affiliateCommission: "", productDiscount: "", collections: []
     });
     setSelectedColors([]);
@@ -1097,6 +1220,7 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
     formData.append("variants", JSON.stringify(variants.map((variant) => ({ volumeMl: Number(variant.volumeMl), price: Number(variant.price), stock: Number(variant.stock) || 0 }))));
     formData.append("price", String(Math.min(...variants.map((variant) => Number(variant.price)))));
     formData.append("compareAtPrice", form.compareAtPrice ? String(Number(form.compareAtPrice)) : "");
+    formData.append("shippingCost", String(Number(form.shippingCost) || 0));
     formData.append("stock", String(variants.reduce((sum, variant) => sum + (Number(variant.stock) || 0), 0)));
     formData.append("isLatestArrival", "true");
     formData.append("baseProfitPerPiece", String(Number(form.baseProfitPerPiece) || 0));
@@ -1161,6 +1285,11 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
         <input type="number" min={0} placeholder={locale === "ar" ? "السعر" : "Price"} value={form.price} onChange={handleFieldChange("price")} className="border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-ink" />
         <input type="number" min={0} placeholder={locale === "ar" ? "السعر قبل الخصم (اختياري)" : "Compare-at Price (optional)"} value={form.compareAtPrice} onChange={handleFieldChange("compareAtPrice")} className="border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-ink" />
       </div>
+
+      <label className="flex flex-col gap-1 text-xs font-medium text-slate sm:max-w-xs">
+        {locale === "ar" ? "تكلفة شحن المنتج (مرة واحدة لكل طلب) بالجنيه" : "Product shipping fee (once per order, EGP)"}
+        <input required type="number" min="0" step="0.01" value={form.shippingCost} onChange={handleFieldChange("shippingCost")} className="border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-ink" />
+      </label>
 
       <div className="space-y-3 border border-line p-3">
         <p className="text-xs font-semibold text-slate">{locale === "ar" ? "العائلات العطرية" : "Fragrance families"}</p>
@@ -1576,6 +1705,7 @@ function AffiliateLedgerTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [payingId, setPayingId] = useState(null);
+  const [expandedInvoiceId, setExpandedInvoiceId] = useState(null);
 
   const fetchLedger = async () => {
     try {
@@ -1598,10 +1728,16 @@ function AffiliateLedgerTab() {
   const handleConfirmPayout = async (profileId) => {
     try {
       setPayingId(profileId);
-      await api.put(`/affiliates/${profileId}/confirm-payout`);
+      const { data } = await api.put(`/affiliates/${profileId}/confirm-payout`);
       setLedgers((prev) =>
         prev.map((ledger) =>
-          ledger.id === profileId ? { ...ledger, status: "paid", pendingCommission: 0 } : ledger
+          ledger.id === profileId ? {
+            ...ledger,
+            status: "paid",
+            pendingCommission: 0,
+            withdrawableBalance: 0,
+            accountBalance: Math.max(0, (ledger.accountBalance || 0) - (Number(data.paidAmount) || 0)),
+          } : ledger
         )
       );
     } catch (err) {
@@ -1637,7 +1773,8 @@ function AffiliateLedgerTab() {
   }
 
   return (
-    <div className="overflow-x-auto border border-line">
+    <div className="network-layer overflow-hidden">
+    <div className="overflow-x-auto">
       <table className="w-full min-w-[880px] text-start">
         <thead>
           <tr className="border-b border-line bg-paper-dim">
@@ -1650,9 +1787,17 @@ function AffiliateLedgerTab() {
           </tr>
         </thead>
         <tbody>
-          {ledgers.map((ledger) => (
-            <tr key={ledger.id} className="border-b border-line last:border-0">
-              <td className="px-4 py-3 text-sm font-medium text-ink">{ledger.name}</td>
+          {ledgers.map((ledger) => {
+            const isExpanded = expandedInvoiceId === ledger.id;
+            return <React.Fragment key={ledger.id}>
+            <tr
+              onClick={() => setExpandedInvoiceId(isExpanded ? null : ledger.id)}
+              onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setExpandedInvoiceId(isExpanded ? null : ledger.id); } }}
+              tabIndex={0}
+              aria-expanded={isExpanded}
+              className="cursor-pointer border-b border-line bg-white/45 last:border-0 transition-colors hover:bg-white/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+            >
+              <td className="px-4 py-3 text-sm font-medium text-ink"><span className="inline-flex items-center gap-2">{isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}{ledger.name}</span></td>
               <td className="px-4 py-3 text-sm text-slate">
                 <span className="border border-line px-2 py-0.5">{ledger.code}</span>
               </td>
@@ -1661,7 +1806,7 @@ function AffiliateLedgerTab() {
                 {ledger.topProduct || (locale === "ar" ? "لا يوجد" : "None yet")}
               </td>
               <td className="px-4 py-3 text-sm font-semibold text-ink">
-                {formatPrice(ledger.pendingCommission, locale, t("common.currency"))}
+                {formatPrice(ledger.accountBalance ?? ledger.pendingCommission, locale, t("common.currency"))}
               </td>
               <td className="px-4 py-3">
                 {ledger.status === "pending" ? (
@@ -1670,7 +1815,7 @@ function AffiliateLedgerTab() {
                       {t("admin.statusPending")}
                     </span>
                     <button
-                      onClick={() => handleConfirmPayout(ledger.id)}
+                      onClick={(event) => { event.stopPropagation(); handleConfirmPayout(ledger.id); }}
                       disabled={payingId === ledger.id}
                       className="flex items-center gap-1 bg-ink text-paper px-2 py-1 text-xs hover:opacity-85 disabled:opacity-50"
                     >
@@ -1678,6 +1823,10 @@ function AffiliateLedgerTab() {
                       {payingId === ledger.id ? "..." : t("admin.confirmPayout")}
                     </button>
                   </div>
+                ) : ledger.status === "awaiting" ? (
+                  <span className="label-tracked inline-flex border border-accent-deep text-accent-deep px-2 py-1">
+                    {locale === "ar" ? "بانتظار تسليم الطلب" : "Awaiting delivery"}
+                  </span>
                 ) : (
                   <span className="label-tracked inline-flex border border-ink bg-ink text-paper px-2 py-1">
                     {t("admin.statusPaid")}
@@ -1685,9 +1834,43 @@ function AffiliateLedgerTab() {
                 )}
               </td>
             </tr>
-          ))}
+            {isExpanded && <tr className="border-b border-line bg-paper-dim/45">
+              <td colSpan="6" className="px-4 py-5 sm:px-8">
+                <div className="mb-4 grid gap-3 sm:grid-cols-3">
+                  <div className="border border-line bg-white/70 p-3"><p className="text-xs text-slate">{locale === "ar" ? "الرصيد بانتظار التسليم" : "Awaiting delivery"}</p><p className="mt-1 font-semibold text-ink">{formatPrice(ledger.pendingBalance || 0, locale, t("common.currency"))}</p></div>
+                  <div className="border border-line bg-white/70 p-3"><p className="text-xs text-slate">{locale === "ar" ? "مستحق للصرف" : "Available to pay"}</p><p className="mt-1 font-semibold text-ink">{formatPrice(ledger.withdrawableBalance ?? ledger.pendingCommission ?? 0, locale, t("common.currency"))}</p></div>
+                  <div className="border border-line bg-white/70 p-3"><p className="text-xs text-slate">{locale === "ar" ? "إجمالي رصيد الحساب" : "Total account balance"}</p><p className="mt-1 font-semibold text-ink">{formatPrice(ledger.accountBalance ?? ledger.pendingCommission ?? 0, locale, t("common.currency"))}</p></div>
+                </div>
+                <h4 className="mb-3 font-semibold text-ink">{locale === "ar" ? "الطلبات والعمليات" : "Orders and transactions"}</h4>
+                {ledger.orders?.length ? <div className="grid gap-3">
+                  {ledger.orders.map((order) => <article key={order.id} className="border border-line bg-white/75 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+                      <div><p className="font-semibold text-ink">#{String(order.id).slice(-8)}</p><p className="text-xs text-slate">{new Date(order.createdAt).toLocaleString(locale === "ar" ? "ar-EG" : "en-US")}</p></div>
+                      <span className="label-tracked border border-line px-2 py-1 text-xs">{t(`admin.status${order.status}`)}</span>
+                    </div>
+                    <div className="grid gap-4 pt-3 md:grid-cols-[1.5fr_1fr]">
+                      <div><p className="mb-1 text-xs font-bold text-slate">{locale === "ar" ? "تفاصيل المنتجات" : "Products"}</p><ul className="space-y-1 text-sm text-ink">{(order.items || []).map((item, index) => <li key={`${item.productId || item.name}-${index}`}>{item.name}{item.volumeMl ? ` · ${item.volumeMl} ml` : ""} · {item.quantity} × {formatPrice(item.price, locale, t("common.currency"))}</li>)}</ul>
+                        {order.appliedPromotions?.length > 0 && <p className="mt-2 text-xs text-slate">{locale === "ar" ? "العروض" : "Offers"}: {order.appliedPromotions.map((offer) => offer.name).join("، ")}</p>}
+                        <p className="mt-2 text-xs text-slate">{locale === "ar" ? "طريقة الدفع" : "Payment"}: {order.paymentMethod} · {order.paymentStatus}</p>
+                      </div>
+                      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                        <dt className="text-slate">{locale === "ar" ? "قيمة الطلب" : "Order total"}</dt><dd className="text-end font-medium text-ink">{formatPrice(order.totalOrderPrice, locale, t("common.currency"))}</dd>
+                        <dt className="text-slate">{locale === "ar" ? "الشحن" : "Shipping"}</dt><dd className="text-end text-ink">{formatPrice(order.shippingCost || 0, locale, t("common.currency"))}</dd>
+                        <dt className="text-slate">{locale === "ar" ? "إجمالي الخصم" : "Total discount"}</dt><dd className="text-end text-ink">{formatPrice(order.totalDiscount || 0, locale, t("common.currency"))}</dd>
+                        <dt className="text-slate">{locale === "ar" ? "خصم العروض" : "Offer discount"}</dt><dd className="text-end text-ink">{formatPrice(order.promotionDiscount || 0, locale, t("common.currency"))}</dd>
+                        <dt className="text-slate">{locale === "ar" ? "خصم المسوق" : "Marketer discount"}</dt><dd className="text-end text-ink">{formatPrice(order.affiliateDiscount || 0, locale, t("common.currency"))}</dd>
+                        <dt className="border-t border-line pt-2 font-semibold text-ink">{locale === "ar" ? "عمولة المسوق من الطلب" : "Marketer earnings"}</dt><dd className="border-t border-line pt-2 text-end font-bold text-ink">{formatPrice(order.commission || 0, locale, t("common.currency"))}</dd>
+                      </dl>
+                    </div>
+                  </article>)}
+                </div> : <p className="text-sm text-slate">{locale === "ar" ? "لا توجد طلبات مسجلة لهذا المسوق." : "No orders recorded for this marketer."}</p>}
+              </td>
+            </tr>}
+            </React.Fragment>;
+          })}
         </tbody>
       </table>
+    </div>
     </div>
   );
 }

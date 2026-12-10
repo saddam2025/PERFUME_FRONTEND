@@ -30,6 +30,10 @@ export default function ProductCard({ product }) {
   const selectedVariant = product.variants?.find((variant) => Number(variant.volumeMl) === Number(selectedVolumeMl));
   const selectedPrice = Number(selectedVariant?.price ?? product.price);
   const onSale = Number(product.compareAtPrice) > selectedPrice;
+  const hasOffer = Boolean(product.hasActivePromotion || product.promotions?.length || onSale);
+  const offerLabel = product.promotions?.[0]
+    ? getPromotionHint(product.promotions[0], locale)
+    : product.promotionHint || (locale === "ar" ? "عرض" : "Sale");
   const variantStock = getStockForVolume(product, selectedVolumeMl);
   const rating = Number(product.averageRating ?? product.rating ?? 0);
   const reviewCount = Number(product.reviewCount ?? product.reviewsCount ?? 0);
@@ -47,41 +51,34 @@ export default function ProductCard({ product }) {
   };
 
   return (
-    <article className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-white/80 shadow-[0_8px_24px_rgba(20,18,15,0.06)] transition-shadow hover:shadow-[0_14px_34px_rgba(20,18,15,0.12)]" data-motion-card>
+    <article className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line shadow-[0_8px_24px_rgba(20,18,15,0.06)] transition-shadow hover:shadow-[0_14px_34px_rgba(20,18,15,0.12)] ${isSoldOut ? "bg-[#e8e7e5]" : "bg-white/80"}`} data-motion-card>
       <div className="relative">
-      <Link to={`/product/${product._id || product.id}`} className="relative flex aspect-[4/5] w-full items-center justify-center overflow-hidden bg-[#f2f0ec]">
+      <Link to={`/product/${product._id || product.id}`} className={`relative flex aspect-[4/5] w-full items-center justify-center overflow-hidden bg-[#f2f0ec] ${isSoldOut ? "bg-[#e4e3e1]" : ""}`}>
         {primaryImage ? (
           <img
             src={BASE_URL + primaryImage}
             alt={name}
             data-motion-image
-            className="h-full w-full object-cover p-0 transition-transform duration-500 group-hover:scale-[1.035]"
+            className={`h-full w-full object-cover p-0 transition-[filter,transform] duration-500 group-hover:scale-[1.035] ${isSoldOut ? "grayscale opacity-75" : ""}`}
           />
         ) : (
           <ImageIcon className="text-line w-12 h-12" />
         )}
-        {(product.isNew || onSale) && (
+        {product.isNew && (
           <div className="absolute top-3 start-3 flex flex-col gap-1.5">
-            {product.isNew && (
-              <span className="label-tracked bg-paper px-2 py-1 text-ink">
-                {t("product.new")}
-              </span>
-            )}
-            {onSale && (
-              <span className="label-tracked bg-ink px-2 py-1 text-paper">
-                {t("product.sale")}
-              </span>
-            )}
+            <span className="label-tracked bg-paper px-2 py-1 text-ink">
+              {t("product.new")}
+            </span>
           </div>
         )}
-        {product.hasActivePromotion && (
-          <span className="label-tracked absolute top-3 end-3 bg-accent px-2 py-1 text-ink">
-            {locale === "ar" ? "عرض خاص" : "Special offer"}
+        {hasOffer && (
+          <span className={`absolute start-3 inline-flex max-w-[calc(100%-5rem)] items-center rounded-full bg-red-600 px-3 py-1.5 text-[10px] font-bold leading-tight text-white shadow-lg shadow-red-950/20 ring-1 ring-white/30 sm:text-[11px] ${product.isNew ? "top-12" : "top-3"}`}>
+            {offerLabel}
           </span>
         )}
 
         {isSoldOut && (
-          <span className="label-tracked absolute bottom-3 start-3 bg-ink px-2 py-1 text-paper">
+          <span className="absolute bottom-3 start-3 rounded-full border border-white/70 bg-[#555452]/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
             {t("product.soldOut")}
           </span>
         )}
@@ -99,8 +96,8 @@ export default function ProductCard({ product }) {
         onClick={handleAddToCart}
         disabled={isSoldOut || variantStock <= 0}
         aria-label={justAdded ? t("product.addedToCart") : isSoldOut ? t("product.soldOut") : t("product.addToCart")}
-        title={justAdded ? t("product.addedToCart") : t("product.addToCart")}
-        className="absolute end-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/80 bg-white/95 text-ink shadow-md transition-all hover:scale-105 hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+        title={isSoldOut ? t("product.soldOut") : justAdded ? t("product.addedToCart") : t("product.addToCart")}
+        className="absolute end-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/80 bg-white/95 text-ink shadow-md transition-all hover:scale-105 hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
       >
         {justAdded ? <Check size={17} strokeWidth={2.5} /> : <Plus size={18} strokeWidth={2} />}
       </button>

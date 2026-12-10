@@ -3,8 +3,6 @@ import api from "../api/axios";
 
 const CartContext = createContext(null);
 
-const SHIPPING_FLAT_RATE = 100;
-const FREE_SHIPPING_THRESHOLD = 6000;
 const CART_STORAGE_KEY = "toronto_cart";
 
 function lineKey(productId, volumeMl) {
@@ -31,9 +29,13 @@ export function CartProvider({ children }) {
   const [serverPricing, setServerPricing] = useState(null);
   const [pricingError, setPricingError] = useState("");
   const addItem = (product, volumeMl, qty = 1) => {
+    // Keep the cart protected even when addItem is called outside the product UI.
+    const selectedVariant = product?.variants?.find((entry) => Number(entry.volumeMl) === Number(volumeMl));
+    if (!selectedVariant || Number(selectedVariant.stock) <= 0) return;
+
     setItems((prev) => {
       const pId = product._id || product.id;
-      const variant = product.variants?.find((entry) => Number(entry.volumeMl) === Number(volumeMl));
+      const variant = selectedVariant;
       if (!pId || !variant) return prev;
       const key = lineKey(pId, volumeMl);
       const existingIndex = prev.findIndex((item) => lineKey(item.product._id || item.product.id, item.volumeMl) === key);
@@ -150,8 +152,9 @@ export function CartProvider({ children }) {
   const shipping = useMemo(() => {
     if (items.length === 0) return 0;
     if (serverPricing) return serverPricing.shippingCost || 0;
-    return subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FLAT_RATE;
-  }, [subtotal, items.length, serverPricing]);
+    const shippingByProduct = new Map(items.map((item) => [String(item.product._id || item.product.id), Math.max(0, Number(item.product.shippingCost) || 0)]));
+    return [...shippingByProduct.values()].reduce((sum, cost) => sum + cost, 0);
+  }, [items, serverPricing]);
 
   const discount = useMemo(() => {
     if (serverPricing) return serverPricing.totalDiscount || 0;
@@ -198,7 +201,6 @@ export function CartProvider({ children }) {
     shipping,
     discount,
     total,
-    freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
     couponInput,
     setCouponInput,
     appliedCoupon,

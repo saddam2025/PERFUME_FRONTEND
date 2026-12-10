@@ -9,6 +9,8 @@ import api from "../api/axios";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 
+const ONLINE_PAYMENT_ENABLED = false;
+
 function resolveProductId(item) {
   return (
     item.productId ||
@@ -41,7 +43,7 @@ export default function Checkout() {
     serverPricing,
     clearCart,
   } = useCart();
-  const [formData, setFormData] = useState({ name: "", address: "", phone: "", city: "" });
+  const [formData, setFormData] = useState({ name: "", address: "", phone: "", whatsappNumber: "", city: "" });
   const shippingFormTouched = useRef(false);
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,6 +61,7 @@ export default function Checkout() {
         name: saved.name || "",
         address: saved.address || "",
         phone: saved.phone || "",
+        whatsappNumber: saved.whatsappNumber || saved.phone || "",
         city: saved.city || "",
       });
     }).catch(() => {});
@@ -66,10 +69,6 @@ export default function Checkout() {
   }, [isAuthenticated]);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      navigate("/register", { replace: true, state: { returnTo: "/checkout" } });
-      return;
-    }
     if (items.length === 0 && !isSubmitting && !orderPlaced) {
       navigate("/cart");
     }
@@ -157,7 +156,7 @@ export default function Checkout() {
     }
   };
 
-  if (!isAuthenticated || (items.length === 0 && !orderPlaced)) return null;
+  if (items.length === 0 && !orderPlaced) return null;
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:gap-7 sm:px-6 sm:py-10 lg:px-8" dir={locale === "ar" ? "rtl" : "ltr"}>
@@ -226,6 +225,20 @@ export default function Checkout() {
             />
           </div>
           <div>
+            <label className="block text-xs uppercase font-semibold text-slate mb-1">
+              {locale === "ar" ? "رقم واتساب للتواصل" : "WhatsApp Number"}
+            </label>
+            <input
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              className="w-full rounded-lg border border-line bg-white/75 px-3 py-2.5 text-sm outline-none focus:border-ink"
+              required
+              value={formData.whatsappNumber}
+              onChange={(e) => { shippingFormTouched.current = true; setFormData((prev) => ({ ...prev, whatsappNumber: e.target.value })); }}
+            />
+          </div>
+          <div>
             <label className="block text-xs uppercase font-semibold text-slate mb-1">{t("cart.city")}</label>
             <input
               type="text"
@@ -265,7 +278,7 @@ export default function Checkout() {
                 <div className={cn("h-3 w-3 rounded-full border-2 shrink-0", paymentMethod === "cod" ? "border-ink bg-ink" : "border-slate")} />
               </button>
 
-              <button
+              {ONLINE_PAYMENT_ENABLED && <button
                 type="button"
                 onClick={() => setPaymentMethod("card")}
                 className={cn(
@@ -285,7 +298,7 @@ export default function Checkout() {
                   </div>
                 </div>
                 <div className={cn("h-3 w-3 rounded-full border-2 shrink-0", paymentMethod === "card" ? "border-ink bg-ink" : "border-slate")} />
-              </button>
+              </button>}
 
             </div>
           </div>
@@ -360,14 +373,6 @@ export default function Checkout() {
                 {shipping === 0 ? (locale === "ar" ? "مجاني" : "Free") : `EGP ${shipping.toFixed(2)}`}
               </span>
             </div>
-
-            {shipping > 0 && (
-              <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50/85 p-2 text-center text-[11px] font-medium text-amber-600">
-                {locale === "ar"
-                  ? `أضف بـ EGP ${(6000 - subtotal).toFixed(2)} أخرى للحصول على شحن مجاني!`
-                  : `Add EGP ${(6000 - subtotal).toFixed(2)} more for FREE shipping!`}
-              </p>
-            )}
 
             <hr className="border-line my-4" />
             <div className="flex justify-between text-base text-ink font-bold">

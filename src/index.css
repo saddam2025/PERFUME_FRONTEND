@@ -195,15 +195,14 @@ html[dir="rtl"] .bento-image-mask { transform:scaleX(-1); }
 }
 
 .fragrance-type-marquee {
-  display: flex;
-  width: max-content;
-  animation: fragrance-family-loop 64s linear infinite;
-  will-change: transform;
+  position: relative;
+  width: 100%;
+  height: 5rem;
+  overflow: hidden;
+  touch-action: pan-y;
 }
-.fragrance-type-marquee.is-rtl { animation-name: fragrance-family-loop-rtl; }
-.fragrance-type-marquee:hover,
-.fragrance-type-marquee:focus-within { animation-play-state: paused; }
-.fragrance-type-track { display: flex; flex: none; gap: 0.8rem; padding-inline: 1.25rem 0; }
+.fragrance-type-track { position: relative; display: flex; align-items: center; justify-content: flex-start; width: 100%; height: 100%; gap: 0.8rem; }
+.fragrance-type-marquee.is-looping .fragrance-type-track { display: block; }
 .fragrance-type-card {
   flex: 0 0 6rem;
   width: 6rem;
@@ -268,14 +267,13 @@ html[dir="rtl"] .bento-image-mask { transform:scaleX(-1); }
 .art-powdery { --art-a: #b5a8a2; --art-b: #5a5157; --art-c: #eee2db; }
 .art-oud { --art-a: #8b643b; --art-b: #30241b; --art-c: #d6b478; }
 .art-chypre { --art-a: #78805d; --art-b: #333a32; --art-c: #d3c396; }
-@keyframes fragrance-family-loop { to { transform: translateX(-50%); } }
-@keyframes fragrance-family-loop-rtl { to { transform: translateX(50%); } }
 @media (max-width: 639px) {
-  .fragrance-type-track { gap: 0.65rem; padding-inline-start: 1rem; }
+  .fragrance-type-track { gap: 0.65rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fragrance-type-marquee,
-  .fragrance-type-marquee.is-rtl { animation: none; }
+  .fragrance-type-marquee { overflow-x: auto; scrollbar-width: none; touch-action: auto; }
+  .fragrance-type-marquee::-webkit-scrollbar { display: none; }
+  .fragrance-type-marquee:not(.is-looping) .fragrance-type-track { width: max-content; min-width: 100%; justify-content: flex-start; }
 }
 
 .mobile-search-panel {

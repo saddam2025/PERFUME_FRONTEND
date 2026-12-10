@@ -252,12 +252,6 @@ export default function Checkout() {
               </span>
             </div>
 
-            {shipping > 0 && (
-              <p className="text-[11px] text-amber-600 bg-amber-50 p-1.5 text-center font-medium mt-3 border border-amber-200">
-                {t("cart.freeShippingProgress", { amount: formatPrice(6000 - subtotal, locale, t("common.currency")) })}
-              </p>
-            )}
-
             <hr className="border-line my-4" />
             <div className="flex justify-between text-base text-ink font-bold">
               <span>{t("cart.grandTotal")}</span>

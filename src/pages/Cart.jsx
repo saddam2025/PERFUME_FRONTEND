@@ -86,7 +86,6 @@ function OrderSummary() {
     shipping,
     discount,
     total,
-    freeShippingThreshold,
     couponInput,
     setCouponInput,
     appliedCoupon,
@@ -95,7 +94,6 @@ function OrderSummary() {
     removeCoupon,
   } = useCart();
 
-  const remainingForFreeShipping = Math.max(freeShippingThreshold - subtotal, 0);
 
   const handleCouponSubmit = (e) => {
     e.preventDefault();
@@ -156,25 +154,6 @@ function OrderSummary() {
             {t("cart.couponApplied", { code: appliedCoupon.code })}
           </p>
         )}
-      </div>
-
-      {/* Free shipping progress */}
-      <div className="border-b border-line py-5">
-        {remainingForFreeShipping > 0 ? (
-          <p className="text-xs text-slate">
-            {t("cart.freeShippingProgress", {
-              amount: formatPrice(remainingForFreeShipping, locale, t("common.currency")),
-            })}
-          </p>
-        ) : (
-          <p className="text-xs font-medium text-accent-deep">{t("cart.freeShippingUnlocked")}</p>
-        )}
-        <div className="mt-2 h-1 w-full bg-paper-dim">
-          <div
-            className="h-1 bg-accent transition-all"
-            style={{ width: `${Math.min((subtotal / freeShippingThreshold) * 100, 100)}%` }}
-          />
-        </div>
       </div>
 
       {/* Totals */}
@@ -262,8 +241,7 @@ export default function Cart() {
           <div className="lg:sticky lg:top-24">
             <OrderSummary />
             <Link
-              to={isAuthenticated ? "/checkout" : "/register"}
-              state={isAuthenticated ? undefined : { returnTo: "/checkout" }}
+              to="/checkout"
               className="mt-4 flex w-full items-center justify-center gap-2 bg-ink py-3.5 text-sm font-semibold uppercase tracking-wide text-paper transition-opacity hover:opacity-85"
             >
               {t("cart.checkout")}

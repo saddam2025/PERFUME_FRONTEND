@@ -5,34 +5,20 @@ import { ArrowRight, ArrowLeft, ArrowDown } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import api from "../api/axios";
 import { mapApiProductToUiProduct } from "../lib/productHelpers";
+import { resolveMediaUrl } from "../lib/mediaUrl";
 import ProductCard from "../components/product/ProductCard";
 import logo from "../assets/serb-logo.png";
 import { landingMotion } from "../constants/landingMotion";
 import menCategoryImage from "../assets/category-men.png";
 import womenCategoryImage from "../assets/category-women.png";
-import kidsCategoryImage from "../assets/category-kids.png";
 
 const SPLASH_MIN_MS = 3000;
 const SPLASH_MAX_MS = 3500;
 // Module lifetime matches a browser page visit: returning to Home after the
 // entrance has completed must not replay its intro or restart the page sequence.
 let homeIntroHasPlayed = false;
-const API_ORIGIN = (api.defaults.baseURL || "").replace(/\/api\/?$/, "");
 const isVideoAsset = (src) => /\.(?:mp4|webm)(?:[?#]|$)/i.test(String(src || ""));
-const DEFAULT_FRAGRANCE_FAMILIES = [
-  { key: "floral", en: "Floral", ar: "الزهرية", art: "floral" },
-  { key: "fruity", en: "Fruity", ar: "الفاكهية", art: "fruity" },
-  { key: "gourmand", en: "Gourmand", ar: "الجورماند", art: "gourmand" },
-  { key: "citrus", en: "Citrus", ar: "الحمضيات", art: "citrus" },
-  { key: "spicy", en: "Spicy", ar: "التوابل", art: "spicy" },
-  { key: "aquatic", en: "Aquatic / Marine", ar: "المائية / البحرية", art: "aquatic" },
-  { key: "aromatic", en: "Aromatic / Herbal", ar: "العشبية / الأروماتيك", art: "aromatic" },
-  { key: "sweet", en: "Sweet", ar: "الحلوة", art: "sweet" },
-  { key: "leather", en: "Leather", ar: "الجلدية", art: "leather" },
-  { key: "powdery", en: "Powdery", ar: "البودرية", art: "powdery" },
-  { key: "oud", en: "Oud / Arabian", ar: "العود / العربية", art: "oud" },
-  { key: "chypre", en: "Chypre", ar: "الشيبر", art: "chypre" },
-];
+const FRAGRANCE_FAMILY_ART = new Set(["floral", "fruity", "gourmand", "citrus", "spicy", "aquatic", "aromatic", "sweet", "leather", "powdery", "oud", "chypre"]);
 
 export default function Home() {
   const { t, isRTL, locale } = useLanguage();
@@ -40,37 +26,112 @@ export default function Home() {
 
   const [featured, setFeatured] = useState([]);
   const [newArrivals, setNewArrivals] = useState([]);
-  const [slides, setSlides] = useState([]);
   const [fragranceTypes, setFragranceTypes] = useState([]);
   const [landingImage, setLandingImage] = useState("");
-  const [activeSlide, setActiveSlide] = useState(0);
+  const [fragranceLoopActive, setFragranceLoopActive] = useState(false);
+  const marqueeResumeRef = useRef(null);
+  const fragranceViewportRef = useRef(null);
+  const fragranceTrackRef = useRef(null);
   const [activeGender, setActiveGender] = useState("men");
   const [splashVisible, setSplashVisible] = useState(() => document.documentElement.classList.contains("splash-active"));
   const [splashLeaving, setSplashLeaving] = useState(false);
   const splashFinishedRef = useRef(false);
-  const visibleFragranceTypes = [
-    ...DEFAULT_FRAGRANCE_FAMILIES.map((family) => {
-      const saved = fragranceTypes.find((type) => String(type.key).toLowerCase() === family.key);
-      if (saved?.isActive === false) return null;
-      return {
-        ...family,
-        ...saved,
-        key: family.key,
-        displayName: locale === "ar" ? family.ar : family.en,
-        imageUrl: saved?.imageUrl || "",
-      };
-    }).filter(Boolean),
-    ...fragranceTypes
-      .filter((type) => type.isActive !== false && !DEFAULT_FRAGRANCE_FAMILIES.some((family) => family.key === String(type.key).toLowerCase()))
-      .map((type) => {
-        const savedName = (locale === "ar" ? type.nameAr : type.nameEn)?.trim();
-        const translatedName = t(`home.${type.key}`);
-        const savedIsInternalKey = savedName?.toLocaleLowerCase() === String(type.key || "").toLocaleLowerCase();
-        return { ...type, displayName: (savedName && !savedIsInternalKey ? savedName : "") || (translatedName !== `home.${type.key}` ? translatedName : ""), art: "floral" };
-      }).filter((type) => type.displayName),
-  ];
+  const visibleFragranceTypes = fragranceTypes
+    .filter((type) => type.isActive !== false)
+    .map((type) => ({
+      ...type,
+      displayName: (locale === "ar" ? type.nameAr : type.nameEn)?.trim() || type.key,
+      art: FRAGRANCE_FAMILY_ART.has(String(type.key).toLowerCase()) ? String(type.key).toLowerCase() : "floral",
+    }));
 
   const splashStartedAtRef = useRef(null);
+
+  const pauseFragranceMarquee = () => {
+    window.clearTimeout(marqueeResumeRef.current);
+    if (fragranceTrackRef.current) fragranceTrackRef.current.dataset.paused = "true";
+  };
+  const resumeFragranceMarqueeSoon = () => {
+    window.clearTimeout(marqueeResumeRef.current);
+    marqueeResumeRef.current = window.setTimeout(() => {
+      if (fragranceTrackRef.current) fragranceTrackRef.current.dataset.paused = "false";
+    }, 2200);
+  };
+
+  useEffect(() => () => window.clearTimeout(marqueeResumeRef.current), []);
+
+  useLayoutEffect(() => {
+    const viewport = fragranceViewportRef.current;
+    const track = fragranceTrackRef.current;
+    if (!viewport || !track) return undefined;
+
+    let cards = [...track.children];
+    let frameId = 0;
+    let previousTime = 0;
+    let distance = 0;
+    let step = 0;
+    let period = 0;
+    let looping = false;
+
+    const updatePositions = () => {
+      cards = [...track.children];
+      const firstCard = cards[0];
+      if (!firstCard || !cards.length) {
+        setFragranceLoopActive(false);
+        return;
+      }
+      const cardWidth = firstCard.getBoundingClientRect().width;
+      const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0;
+      step = cardWidth + gap;
+      period = cards.length * step;
+      const fits = Math.max(1, Math.floor((viewport.clientWidth + gap) / Math.max(step, 1)));
+      looping = cards.length >= fits && cards.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      setFragranceLoopActive((current) => current === looping ? current : looping);
+      distance = 0;
+      cards.forEach((card, index) => {
+        card.style.position = looping ? "absolute" : "";
+        card.style.insetBlockStart = looping ? "0" : "";
+        card.style.insetInlineStart = "";
+        card.style.left = looping ? "0" : "";
+        card.style.top = looping ? "0" : "";
+        card.style.transform = "";
+        if (looping) card.style.willChange = "transform";
+        else card.style.willChange = "";
+      });
+      if (looping && !frameId) frameId = requestAnimationFrame(animate);
+      if (!looping && frameId) {
+        cancelAnimationFrame(frameId);
+        frameId = 0;
+        previousTime = 0;
+      }
+    };
+
+    const placeCards = () => {
+      const rtl = viewport.closest("[dir='rtl']") !== null;
+      cards.forEach((card, index) => {
+        const start = rtl ? period - step * (index + 1) : step * index;
+        const x = rtl ? (start + distance) % period : ((start - distance) % period + period) % period;
+        card.style.transform = `translate3d(${x}px, 0, 0)`;
+      });
+    };
+
+    function animate(time) {
+      if (looping && track.dataset.paused !== "true" && period > 0) {
+        if (previousTime) distance = (distance + Math.min(time - previousTime, 50) * 0.026) % period;
+        placeCards();
+      }
+      previousTime = time;
+      frameId = looping ? requestAnimationFrame(animate) : 0;
+    }
+
+    updatePositions();
+    const resizeObserver = new ResizeObserver(updatePositions);
+    resizeObserver.observe(viewport);
+    return () => {
+      cancelAnimationFrame(frameId);
+      resizeObserver.disconnect();
+      cards.forEach((card) => { card.style.transform = ""; card.style.position = ""; card.style.top = ""; card.style.left = ""; card.style.insetBlockStart = ""; card.style.insetInlineStart = ""; card.style.willChange = ""; });
+    };
+  }, [visibleFragranceTypes.length, isRTL]);
 
   const completeSplash = useCallback(() => {
     if (splashFinishedRef.current) return;
@@ -129,11 +190,9 @@ export default function Home() {
   const genderSections = [
     { key: "men", title: t("shop.genderOptions.men"), image: menCategoryImage, to: "/shop?gender=men", description: locale === "ar" ? "اكتشف اختياراتنا الرجالية" : "Explore our fragrances for him." },
     { key: "women", title: t("shop.genderOptions.women"), image: womenCategoryImage, to: "/shop?gender=women", description: locale === "ar" ? "روائح تعبّر عن حضورك" : "Find a scent that feels like you." },
-    { key: "kids", title: t("home.categoryKids"), image: kidsCategoryImage, to: "/shop", description: locale === "ar" ? "عطور لطيفة للصغار" : "Gentle fragrance picks for little ones." },
   ];
 
-  const productFallbackImage = featured[0]?.imageUrls?.[0] || "";
-  const heroMedia = landingImage || slides[activeSlide]?.image || (productFallbackImage ? (productFallbackImage.startsWith("http") ? productFallbackImage : API_ORIGIN + productFallbackImage) : "");
+  const heroMedia = landingImage;
   const heroMediaIsVideo = isVideoAsset(heroMedia);
 
   useLayoutEffect(() => {
@@ -304,23 +363,12 @@ export default function Home() {
       try {
         const { data } = await api.get("/homepage-content");
         const types = data?.fragranceTypes || [];
-        let hero = (data?.heroSlides || []).map((slide) => ({ ...slide, image: API_ORIGIN + slide.imageUrl, nameEn: slide.titleEn, nameAr: slide.titleAr }));
-        if (!hero.length) {
-          const { data: offerData } = await api.get("/promotions", { params: { locale } });
-          hero = (offerData?.promotions || []).filter((offer) => offer.product?.imageUrls?.[0]).slice(0, 5).map((offer) => ({ image: API_ORIGIN + offer.product.imageUrls[0], nameEn: offer.product.nameEn, nameAr: offer.product.nameAr, descriptionEn: offer.description || offer.hint || "", descriptionAr: offer.description || offer.hint || "", destination: "/product/" + offer.product._id, ctaEn: t("hero.cta"), ctaAr: t("hero.cta") }));
-        }
-        if (!cancelled) { setActiveSlide(0); setSlides(hero); setFragranceTypes(types); setLandingImage(data?.landingImage?.imageUrl ? API_ORIGIN + data.landingImage.imageUrl : ""); }
-      } catch { if (!cancelled) { setSlides([]); setFragranceTypes([]); setLandingImage(""); } }
+        if (!cancelled) { setFragranceTypes(types); setLandingImage(resolveMediaUrl(data?.landingImage?.imageUrl, api.defaults.baseURL)); }
+      } catch { if (!cancelled) { setFragranceTypes([]); setLandingImage(""); } }
     }
     loadHomepageContent();
     return () => { cancelled = true; };
-  }, [locale, t]);
-
-  useEffect(() => {
-    if (slides.length < 2) return undefined;
-    const timer = window.setInterval(() => setActiveSlide((i) => (i + 1) % slides.length), 6500);
-    return () => window.clearInterval(timer);
-  }, [slides.length]);
+  }, [locale]);
 
 
   return (
@@ -385,21 +433,19 @@ export default function Home() {
             </div>
             <Link to="/shop" className="shrink-0 text-xs font-semibold underline underline-offset-4 sm:text-sm">{t("featured.viewAll")}</Link>
           </div>
-          <div className={`fragrance-type-marquee ${isRTL ? "is-rtl" : ""}`} role="list" aria-label={t("home.shopByFamily")}>
-            {[0, 1].map((copy) => (
-              <div key={copy} className="fragrance-type-track" aria-hidden={copy === 1 || undefined}>
-                {visibleFragranceTypes.map((type) => <Link key={`${copy}-${type.key}`} role="listitem" tabIndex={copy === 1 ? -1 : undefined} to={"/shop?family=" + encodeURIComponent(type.key)} className="fragrance-type-card group relative snap-start overflow-hidden rounded-2xl border border-line" aria-label={type.displayName}>
+          {visibleFragranceTypes.length ? <div ref={fragranceViewportRef} className={`fragrance-type-marquee ${isRTL ? "is-rtl" : ""} ${fragranceLoopActive ? "is-looping" : ""}`} role="list" aria-label={t("home.shopByFamily")} onPointerDown={pauseFragranceMarquee} onPointerUp={resumeFragranceMarqueeSoon} onPointerCancel={resumeFragranceMarqueeSoon} onPointerLeave={resumeFragranceMarqueeSoon}>
+            <div ref={fragranceTrackRef} className="fragrance-type-track">
+                {visibleFragranceTypes.map((type) => <Link key={type.key} role="listitem" to={"/shop?family=" + encodeURIComponent(type.key)} className="fragrance-type-card group relative snap-start overflow-hidden rounded-2xl border border-line" aria-label={type.displayName}>
                   {type.imageUrl ? (
-                    <img src={API_ORIGIN + type.imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                    <img src={resolveMediaUrl(type.imageUrl, api.defaults.baseURL)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
                   ) : (
                     <span className={`fragrance-family-art art-${type.art}`} aria-hidden="true"><span className="fragrance-family-bottle" /></span>
                   )}
                   <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-transparent" />
                   <span className="absolute inset-x-4 bottom-4 z-10 flex items-end justify-between gap-2 text-start text-base font-semibold leading-tight text-white sm:text-lg"><span>{type.displayName}</span><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/50 bg-black/15"><ArrowIcon size={15} /></span></span>
                 </Link>)}
-              </div>
-            ))}
-          </div>
+            </div>
+          </div> : <p className="px-5 text-sm text-slate sm:px-8">{locale === "ar" ? "لا توجد أنواع عطور منشورة حاليًا." : "No fragrance types are published yet."}</p>}
           <p className="mt-4 px-5 text-[11px] text-slate sm:px-8">{locale === "ar" ? "اكتشف العائلة العطرية الأقرب لذوقك" : "Find the fragrance family that fits your mood"}</p>
         </div>
       </section>
@@ -421,7 +467,7 @@ export default function Home() {
           </button>)}
         </nav>
 
-        <div className="gender-showcase-strip mx-auto mt-6 flex max-w-6xl snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:mt-8 sm:gap-5 md:grid md:grid-cols-3 md:overflow-visible md:pb-0">
+        <div className="gender-showcase-strip mx-auto mt-6 flex max-w-5xl snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:mt-8 sm:gap-5 md:grid md:grid-cols-2 md:overflow-visible md:pb-0">
           {genderSections.map((category) => <article id={`gender-${category.key}`} key={category.key} data-gender-section={category.key} onPointerEnter={(event) => { if (event.pointerType === "mouse") setActiveGender(category.key); }} className={`network-layer flex w-[min(86vw,360px)] shrink-0 scroll-mt-28 snap-center flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 md:w-auto md:min-w-0 ${activeGender === category.key ? "border-ink/25 shadow-[0_18px_50px_rgba(14,14,16,0.12)]" : ""}`}>
             <div className="gender-showcase-media flex h-[270px] items-center justify-center overflow-hidden bg-white/60 p-3 sm:h-[300px] md:h-[280px]">
               <img src={category.image} alt={category.title} loading="lazy" className="h-full w-full object-contain" />
