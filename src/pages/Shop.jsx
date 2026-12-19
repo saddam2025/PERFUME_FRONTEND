@@ -1,7 +1,7 @@
 // Shop.jsx — only the imports and the fetchProducts params section change
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { SlidersHorizontal, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import api from "../api/axios";
 import { mapApiProductToUiProduct } from "../lib/productHelpers";
@@ -18,12 +18,21 @@ export default function Shop() {
 
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  const page = Number(searchParams.get("page")) || 1;
+  const filterParams = new URLSearchParams(searchParams);
+  filterParams.delete("page");
+  const queryString = filterParams.toString();
+  const [pagination, setPagination] = useState({ query: queryString, page: 1 });
+  const page = pagination.query === queryString ? pagination.page : 1;
+  const sentinelRef = useRef(null);
+  const [retry, setRetry] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
 
+  useEffect(() => {
+    setPagination((current) => current.query === queryString ? current : { query: queryString, page: 1 });
+  }, [queryString]);
+
   const currentSearch = searchParams.get("search") || "";
-  const queryString = searchParams.toString();
 
   useEffect(() => {
     let cancelled = false;
@@ -39,7 +48,10 @@ export default function Shop() {
         const { data } = await api.get("/products", { params });
         if (!cancelled) {
           const mapped = (data?.data?.products || []).map(mapApiProductToUiProduct);
-          setProducts(mapped);
+          setProducts((previous) => page === 1 ? mapped : [
+            ...previous,
+            ...mapped.filter((item) => !previous.some((existing) => existing.id === item.id)),
+          ]);
           setTotalPages(data.totalPages || 1);
           setTotalResults(data.total || 0);
         }
@@ -60,7 +72,20 @@ export default function Shop() {
 
     fetchProducts();
     return () => { cancelled = true; };
-  }, [page, queryString]);
+  }, [page, queryString, retry]);
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || loading || error || page >= totalPages || !window.IntersectionObserver) return undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      setLoading(true);
+      setPagination({ query: queryString, page: page + 1 });
+    }, { rootMargin: "300px" });
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [loading, error, page, totalPages, queryString]);
 
   const updateFilter = (key, value) => {
     const nextParams = new URLSearchParams(searchParams);
@@ -172,11 +197,11 @@ export default function Shop() {
             <button type="button" data-motion-interactive onClick={clearFilters} className="px-2 py-1.5 text-xs text-slate underline">{t("shop.clearAll")}</button>
           </div>}
 
-          {loading ? (
+          {loading && page === 1 ? (
             <div className="flex flex-col items-center justify-center border border-dashed border-line py-20 text-center">
               <p className="text-sm text-slate">{t("shop.loading")}</p>
             </div>
-          ) : error ? (
+          ) : error && page === 1 ? (
             <div className="flex flex-col items-center justify-center border border-dashed border-line py-20 text-center">
               <p className="text-sm text-red-700">{error}</p>
             </div>
@@ -199,25 +224,16 @@ export default function Shop() {
                 ))}
               </div>
 
-              {totalPages > 1 && (
-                <div className="mt-12 flex items-center justify-center gap-4">
-                  <button
-                    onClick={() => updateFilter("page", String(page - 1))}
-                    disabled={page === 1}
-                    className="flex items-center gap-1 border border-line px-4 py-2 text-sm disabled:opacity-50"
-                  >
-                    <ChevronLeft size={16} /> {t("common.prev")}
-                  </button>
-                  <span className="text-sm text-slate">
-                    {page} / {totalPages}
-                  </span>
-                  <button
-                    onClick={() => updateFilter("page", String(page + 1))}
-                    disabled={page === totalPages}
-                    className="flex items-center gap-1 border border-line px-4 py-2 text-sm disabled:opacity-50"
-                  >
-                    {t("common.next")} <ChevronRight size={16} />
-                  </button>
+              {(page < totalPages || (error && page > 1)) && (
+                <div ref={sentinelRef} className="mt-8 flex min-h-12 items-center justify-center" aria-live="polite">
+                  {error ? <button type="button" onClick={() => setRetry((value) => value + 1)} className="text-sm text-red-700 underline">{isRTL ? "إعادة المحاولة" : "Retry"}</button> : loading ? <p className="text-sm text-slate">{t("shop.loading")}</p> : !window.IntersectionObserver ? (
+                    <button type="button" onClick={() => {
+                      setLoading(true);
+                      setPagination({ query: queryString, page: page + 1 });
+                    }} className="text-sm text-slate underline underline-offset-4">
+                      {isRTL ? "تحميل المزيد" : "Load more"}
+                    </button>
+                  ) : null}
                 </div>
               )}
             </>

@@ -28,6 +28,7 @@ export default function Home() {
   const [newArrivals, setNewArrivals] = useState([]);
   const [fragranceTypes, setFragranceTypes] = useState([]);
   const [landingImage, setLandingImage] = useState("");
+  const [landingContentReady, setLandingContentReady] = useState(false);
   const [fragranceLoopActive, setFragranceLoopActive] = useState(false);
   const marqueeResumeRef = useRef(null);
   const fragranceViewportRef = useRef(null);
@@ -202,7 +203,7 @@ export default function Home() {
       html.classList.remove("home-intro-pending");
       document.dispatchEvent(new Event("deja:home-intro-complete"));
     };
-    if (splashVisible) return undefined;
+    if (splashVisible || !landingContentReady) return undefined;
     if (homeIntroHasPlayed || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       homeIntroHasPlayed = true;
       releasePageMotion();
@@ -236,14 +237,14 @@ export default function Home() {
     };
 
     const context = gsap.context(() => {
-      gsap.set(hero, { autoAlpha: 0 });
+      gsap.set(hero, { autoAlpha: 1 });
       gsap.set(navbar, { autoAlpha: 0, y: landingMotion.position.navbarStart });
-      gsap.set(media, { autoAlpha: 0, scale: landingMotion.imageScale, transformOrigin: "50% 50%" });
-      gsap.set(textItems, { autoAlpha: 0, y: landingMotion.textDistance });
+      gsap.set(media, { autoAlpha: 1, scale: landingMotion.imageScale, transformOrigin: "50% 50%" });
+      gsap.set(textItems, { autoAlpha: 1, y: landingMotion.textDistance });
 
       timeline = gsap.timeline({ paused: true });
-      timeline.to(hero, { autoAlpha: 1, duration: landingMotion.duration.frame, ease: landingMotion.ease.enter })
-        .to(navbar, { autoAlpha: 1, y: 0, duration: landingMotion.duration.navbar, ease: landingMotion.ease.enter }, `-=${landingMotion.overlap.navbar}`)
+      timeline
+        .to(navbar, { autoAlpha: 1, y: 0, duration: landingMotion.duration.navbar, ease: landingMotion.ease.enter }, 0)
         .addLabel("media")
         .to(media, { autoAlpha: 1, scale: landingMotion.imageScaleEnd, duration: landingMotion.duration.image, ease: landingMotion.ease.image }, "media")
         .to(textItems, { autoAlpha: 1, y: 0, duration: landingMotion.duration.text, ease: landingMotion.ease.text, stagger: landingMotion.stagger }, `media+=${landingMotion.textDelay}`);
@@ -275,7 +276,7 @@ export default function Home() {
       timeline?.kill();
       context.revert();
     };
-  }, [splashVisible, heroMedia]);
+  }, [splashVisible, landingContentReady]);
 
   useEffect(() => () => {
     document.documentElement.classList.remove("home-intro-pending");
@@ -365,6 +366,7 @@ export default function Home() {
         const types = data?.fragranceTypes || [];
         if (!cancelled) { setFragranceTypes(types); setLandingImage(resolveMediaUrl(data?.landingImage?.imageUrl, api.defaults.baseURL)); }
       } catch { if (!cancelled) { setFragranceTypes([]); setLandingImage(""); } }
+      finally { if (!cancelled) setLandingContentReady(true); }
     }
     loadHomepageContent();
     return () => { cancelled = true; };
@@ -388,8 +390,8 @@ export default function Home() {
         </div>
         <div className="home-editorial-copy">
           <p className="home-hero-eyebrow label-tracked">{t("hero.eyebrow")}</p>
-          <h1 className="home-hero-title">{t("hero.subtitle")}</h1>
-          <p className="home-hero-description">{t("hero.body")}</p>
+          <h1 className="home-hero-title whitespace-pre-line">{t("hero.subtitle")}</h1>
+          {t("hero.body") && <p className="home-hero-description">{t("hero.body")}</p>}
           <div className="home-hero-actions">
             <Link to="/shop" className="home-hero-primary">{t("hero.cta")} <ArrowIcon size={17} /></Link>
             <Link to="/affiliate/join" className="home-hero-secondary">{t("navbar.joinAffiliate")} <ArrowIcon size={16} /></Link>

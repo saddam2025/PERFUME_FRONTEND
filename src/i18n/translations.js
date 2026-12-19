@@ -23,8 +23,8 @@ export const translations = {
     hero: {
       eyebrow: "A fragrance for every moment",
       title: "SERB FRAGRANCES",
-      subtitle: "Distinctive scents, lasting impressions.",
-      body: "Discover expressive perfumes chosen for their character, craft, and lasting presence.",
+      subtitle: "A luxury Egyptian perfume house designed to leave an unforgettable impression",
+      body: "",
       cta: "Shop Now",
       secondaryCta: "Explore Collection",
       affiliateCta: "Join us as an affiliate",
@@ -509,8 +509,8 @@ export const translations = {
     hero: {
       eyebrow: "عطر يرافق كل لحظة",
       title: "SERB FRAGRANCES",
-      subtitle: "روائح مميزة وأثر يدوم.",
-      body: "اكتشف عطورًا تعبّر عن شخصيتك، اخترناها بعناية لجودتها وثباتها.",
+      subtitle: "دار عطور مصرية فاخرة صُممت لترك أثر لا يُنسى",
+      body: "",
       cta: "تسوق الآن",
       secondaryCta: "اكتشف المجموعة",
       affiliateCta: "انضم لينا كمسوق",
