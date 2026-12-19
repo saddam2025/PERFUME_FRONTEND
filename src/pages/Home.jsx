@@ -395,7 +395,41 @@ export default function Home() {
             <Link to="/affiliate/join" className="home-hero-secondary">{t("navbar.joinAffiliate")} <ArrowIcon size={16} /></Link>
           </div>
         </div>
-        <a className="home-hero-scroll" href="#featured-collection" aria-label={locale === "ar" ? "اكتشف المجموعة" : "Explore the collection"}><ArrowDown size={17} /></a>
+        <a className="home-hero-scroll" href="#shop-by-gender" aria-label={t("home.shopByGender")}><ArrowDown size={17} /></a>
+      </section>
+
+      <section id="shop-by-gender" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8" dir={isRTL ? "rtl" : "ltr"}>
+        <header className="network-layer mx-auto max-w-5xl px-5 py-6 text-center sm:px-8 sm:py-8">
+          <p className="label-tracked text-accent-deep">{t("home.shopByGender")}</p>
+          <h2 className="font-display mt-2 text-3xl font-extrabold tracking-tightest sm:text-4xl">{t("home.shopByGender")}</h2>
+        </header>
+
+        <nav aria-label={t("home.shopByGender")} className="sticky top-[72px] z-20 mx-auto mt-5 flex w-fit max-w-full flex-wrap justify-center gap-2 rounded-full border border-white/80 bg-white/80 p-2 shadow-lg backdrop-blur-lg">
+          {genderSections.map((category) => <button key={category.key} type="button" aria-pressed={activeGender === category.key} onClick={() => {
+            setActiveGender(category.key);
+            const target = document.getElementById(`gender-${category.key}`);
+            const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            target?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+          }} className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${activeGender === category.key ? "bg-ink text-white" : "text-slate hover:bg-paper-dim hover:text-ink"}`}>
+            {category.title}
+          </button>)}
+        </nav>
+
+        <div className="gender-showcase-strip mx-auto mt-6 flex max-w-5xl snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:mt-8 sm:gap-5 md:grid md:grid-cols-2 md:overflow-visible md:pb-0">
+          {genderSections.map((category) => <article id={`gender-${category.key}`} key={category.key} data-gender-section={category.key} onPointerEnter={(event) => { if (event.pointerType === "mouse") setActiveGender(category.key); }} className={`network-layer flex w-[min(86vw,360px)] shrink-0 scroll-mt-28 snap-center flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 md:w-auto md:min-w-0 ${activeGender === category.key ? "border-ink/25 shadow-[0_18px_50px_rgba(14,14,16,0.12)]" : ""}`}>
+            <div className="gender-showcase-media flex h-[270px] items-center justify-center overflow-hidden bg-white/60 p-3 sm:h-[300px] md:h-[280px]">
+              <img src={category.image} alt={category.title} loading="lazy" className="h-full w-full object-contain" />
+            </div>
+            <div className="flex flex-1 flex-col items-center justify-center px-5 py-6 text-center sm:px-7">
+              <span className="label-tracked text-accent-deep">{String(genderSections.findIndex((entry) => entry.key === category.key) + 1).padStart(2, "0")}</span>
+              <h3 className="font-display mt-3 text-3xl font-extrabold tracking-tightest sm:text-4xl">{category.title}</h3>
+              <p className="mt-3 max-w-sm text-sm leading-7 text-slate">{category.description}</p>
+              <Link to={category.to} data-motion-interactive className="mt-6 inline-flex min-h-11 items-center gap-3 rounded-full bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-[#b28d69]">
+                {t("featured.viewAll")} <ArrowIcon size={16} />
+              </Link>
+            </div>
+          </article>)}
+        </div>
       </section>
 
       {/* Featured collection */}
@@ -447,40 +481,6 @@ export default function Home() {
             </div>
           </div> : <p className="px-5 text-sm text-slate sm:px-8">{locale === "ar" ? "لا توجد أنواع عطور منشورة حاليًا." : "No fragrance types are published yet."}</p>}
           <p className="mt-4 px-5 text-[11px] text-slate sm:px-8">{locale === "ar" ? "اكتشف العائلة العطرية الأقرب لذوقك" : "Find the fragrance family that fits your mood"}</p>
-        </div>
-      </section>
-
-      <section id="shop-by-gender" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8" dir={isRTL ? "rtl" : "ltr"}>
-        <header className="network-layer mx-auto max-w-5xl px-5 py-6 text-center sm:px-8 sm:py-8">
-          <p className="label-tracked text-accent-deep">{t("home.shopByGender")}</p>
-          <h2 className="font-display mt-2 text-3xl font-extrabold tracking-tightest sm:text-4xl">{t("home.shopByGender")}</h2>
-        </header>
-
-        <nav aria-label={t("home.shopByGender")} className="sticky top-[72px] z-20 mx-auto mt-5 flex w-fit max-w-full flex-wrap justify-center gap-2 rounded-full border border-white/80 bg-white/80 p-2 shadow-lg backdrop-blur-lg">
-          {genderSections.map((category) => <button key={category.key} type="button" aria-pressed={activeGender === category.key} onClick={() => {
-            setActiveGender(category.key);
-            const target = document.getElementById(`gender-${category.key}`);
-            const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            target?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
-          }} className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${activeGender === category.key ? "bg-ink text-white" : "text-slate hover:bg-paper-dim hover:text-ink"}`}>
-            {category.title}
-          </button>)}
-        </nav>
-
-        <div className="gender-showcase-strip mx-auto mt-6 flex max-w-5xl snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:mt-8 sm:gap-5 md:grid md:grid-cols-2 md:overflow-visible md:pb-0">
-          {genderSections.map((category) => <article id={`gender-${category.key}`} key={category.key} data-gender-section={category.key} onPointerEnter={(event) => { if (event.pointerType === "mouse") setActiveGender(category.key); }} className={`network-layer flex w-[min(86vw,360px)] shrink-0 scroll-mt-28 snap-center flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 md:w-auto md:min-w-0 ${activeGender === category.key ? "border-ink/25 shadow-[0_18px_50px_rgba(14,14,16,0.12)]" : ""}`}>
-            <div className="gender-showcase-media flex h-[270px] items-center justify-center overflow-hidden bg-white/60 p-3 sm:h-[300px] md:h-[280px]">
-              <img src={category.image} alt={category.title} loading="lazy" className="h-full w-full object-contain" />
-            </div>
-            <div className="flex flex-1 flex-col items-center justify-center px-5 py-6 text-center sm:px-7">
-              <span className="label-tracked text-accent-deep">{String(genderSections.findIndex((entry) => entry.key === category.key) + 1).padStart(2, "0")}</span>
-              <h3 className="font-display mt-3 text-3xl font-extrabold tracking-tightest sm:text-4xl">{category.title}</h3>
-              <p className="mt-3 max-w-sm text-sm leading-7 text-slate">{category.description}</p>
-              <Link to={category.to} data-motion-interactive className="mt-6 inline-flex min-h-11 items-center gap-3 rounded-full bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-[#b28d69]">
-                {t("featured.viewAll")} <ArrowIcon size={16} />
-              </Link>
-            </div>
-          </article>)}
         </div>
       </section>
 
