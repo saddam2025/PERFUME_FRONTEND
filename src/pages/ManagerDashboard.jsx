@@ -1053,7 +1053,11 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
   const [notes, setNotes] = useState(initialData?.notes || { top: [], middle: [], base: [] });
   const [noteDrafts, setNoteDrafts] = useState({ top: "", middle: "", base: "" });
   const [season, setSeason] = useState(initialData?.season || []);
-  const [variants, setVariants] = useState(initialData?.variants?.length ? initialData.variants : [{ volumeMl: "", price: "", stock: 0 }]);
+  const [variants, setVariants] = useState(initialData?.variants?.length ? initialData.variants.map((variant) => ({
+    ...variant,
+    price: variant.compareAtPrice ?? (initialData.compareAtPrice > variant.price ? initialData.compareAtPrice : variant.price),
+    salePrice: variant.compareAtPrice != null || initialData.compareAtPrice > variant.price ? variant.price : "",
+  })) : [{ volumeMl: "", price: "", salePrice: "", stock: 0 }]);
   const [sizeScale, setSizeScale] = useState(getSizeScaleForType(form.productType));
   const [bulkMode, setBulkMode] = useState(true);
   const [bulkQuantity, setBulkQuantity] = useState("");
@@ -1175,7 +1179,7 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
     if (submitInFlight.current) return;
     setSubmitError(null);
 
-    if (!form.nameEn.trim() || !form.brand.trim() || !form.gender || !variants.length || variants.some((variant) => Number(variant.volumeMl) <= 0 || Number(variant.price) < 0 || Number(variant.stock) < 0)) {
+    if (!form.nameEn.trim() || !form.brand.trim() || !form.gender || !variants.length || variants.some((variant) => Number(variant.volumeMl) <= 0 || Number(variant.price) < 0 || Number(variant.stock) < 0 || (variant.salePrice !== "" && variant.salePrice != null && (Number(variant.salePrice) < 0 || Number(variant.salePrice) >= Number(variant.price))))) {
       setSubmitError(locale === "ar" ? "أدخل العلامة التجارية والاسم والجنس ومتغيرًا صالحًا واحدًا على الأقل." : "Enter a brand, name, gender, and at least one valid volume variant.");
       return;
     }
@@ -1185,10 +1189,7 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
       return;
     }
 
-    if (form.compareAtPrice && Number(form.compareAtPrice) <= Math.min(...variants.map((variant) => Number(variant.price)))) {
-      setSubmitError(t("admin.originalPriceMustExceed"));
-      return;
-    }
+
 
     const colorsPayload = selectedColors.map((color) => ({ name: color.nameEn, nameEn: color.nameEn, nameAr: color.nameAr, hex: color.hex || color.swatch }));
     if (trackStockByColor && (!colorsPayload.length || !sizeScale.length)) {
@@ -1217,9 +1218,13 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
     formData.append("season", JSON.stringify(season));
     if (form.longevity) formData.append("longevity", String(Number(form.longevity)));
     if (form.sillage) formData.append("sillage", String(Number(form.sillage)));
-    formData.append("variants", JSON.stringify(variants.map((variant) => ({ volumeMl: Number(variant.volumeMl), price: Number(variant.price), stock: Number(variant.stock) || 0 }))));
-    formData.append("price", String(Math.min(...variants.map((variant) => Number(variant.price)))));
-    formData.append("compareAtPrice", form.compareAtPrice ? String(Number(form.compareAtPrice)) : "");
+    const pricedVariants = variants.map((variant) => {
+      const hasSale = variant.salePrice !== "" && variant.salePrice != null;
+      return { volumeMl: Number(variant.volumeMl), price: Number(hasSale ? variant.salePrice : variant.price), compareAtPrice: hasSale ? Number(variant.price) : null, stock: Number(variant.stock) || 0 };
+    });
+    formData.append("variants", JSON.stringify(pricedVariants));
+    formData.append("price", String(Math.min(...pricedVariants.map((variant) => variant.price))));
+    formData.append("compareAtPrice", "");
     formData.append("shippingCost", String(Number(form.shippingCost) || 0));
     formData.append("stock", String(variants.reduce((sum, variant) => sum + (Number(variant.stock) || 0), 0)));
     formData.append("isLatestArrival", "true");
@@ -1280,11 +1285,7 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
         <textarea rows={2} placeholder={locale === "ar" ? "الوصف (عربي)" : "Description (Arabic)"} value={form.descriptionAr} onChange={handleFieldChange("descriptionAr")} dir="rtl" className="resize-none border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-ink" />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <span className="flex items-center border border-line px-3 text-sm text-slate">{locale === "ar" ? "الأسعار والمخزون حسب الحجم أدناه" : "Price and stock are set by volume below"}</span>
-        <input type="number" min={0} placeholder={locale === "ar" ? "السعر" : "Price"} value={form.price} onChange={handleFieldChange("price")} className="border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-ink" />
-        <input type="number" min={0} placeholder={locale === "ar" ? "السعر قبل الخصم (اختياري)" : "Compare-at Price (optional)"} value={form.compareAtPrice} onChange={handleFieldChange("compareAtPrice")} className="border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-ink" />
-      </div>
+
 
       <label className="flex flex-col gap-1 text-xs font-medium text-slate sm:max-w-xs">
         {locale === "ar" ? "تكلفة شحن المنتج (مرة واحدة لكل طلب) بالجنيه" : "Product shipping fee (once per order, EGP)"}
@@ -1317,8 +1318,21 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
 
       {allCollections.length > 0 && <div className="border-t border-line pt-4"><label className="mb-2 block text-xs font-medium text-slate">{locale === "ar" ? "المجموعات" : "Collections"}</label><div className="flex flex-wrap gap-2">{allCollections.map((collection) => <label key={collection._id} className="flex items-center gap-2 border border-line bg-paper-dim px-2 py-1 text-sm"><input type="checkbox" checked={form.collections.includes(collection._id)} onChange={() => toggleCollection(collection._id)} />{locale === "ar" ? collection.nameAr : collection.nameEn}</label>)}</div></div>}
       <div className="border-t border-line pt-4">
-        <div className="mb-3 flex items-center justify-between"><h4 className="text-sm font-semibold">{locale === "ar" ? "الأحجام والأسعار والمخزون" : "Volumes, prices and stock"}</h4><button type="button" onClick={() => setVariants((rows) => [...rows, { volumeMl: "", price: "", stock: 0 }])} className="border px-3 py-1.5 text-xs">{locale === "ar" ? "إضافة حجم" : "Add volume"}</button></div>
-        <div className="space-y-2">{variants.map((variant, index) => <div key={index} className="grid grid-cols-4 gap-2"><input aria-label="Volume ml" type="number" min="1" placeholder="ml" value={variant.volumeMl} onChange={(event) => setVariants((rows) => rows.map((row, i) => i === index ? { ...row, volumeMl: event.target.value } : row))} className="border px-3 py-2 text-sm"/><input aria-label="Price" type="number" min="0" placeholder={locale === "ar" ? "السعر" : "Price"} value={variant.price} onChange={(event) => setVariants((rows) => rows.map((row, i) => i === index ? { ...row, price: event.target.value } : row))} className="border px-3 py-2 text-sm"/><input aria-label="Stock" type="number" min="0" placeholder={locale === "ar" ? "المخزون" : "Stock"} value={variant.stock} onChange={(event) => setVariants((rows) => rows.map((row, i) => i === index ? { ...row, stock: event.target.value } : row))} className="border px-3 py-2 text-sm"/><button type="button" disabled={variants.length === 1} onClick={() => setVariants((rows) => rows.filter((_, i) => i !== index))} className="border px-2 text-sm disabled:opacity-40">{locale === "ar" ? "حذف" : "Remove"}</button></div>)}</div>
+        <div className="mb-3 flex items-center justify-between"><h4 className="text-sm font-semibold">{locale === "ar" ? "الأحجام والأسعار والمخزون" : "Volumes, prices and stock"}</h4><button type="button" onClick={() => setVariants((rows) => [...rows, { volumeMl: "", price: "", salePrice: "", stock: 0 }])} className="border px-3 py-1.5 text-xs">{locale === "ar" ? "إضافة حجم" : "Add volume"}</button></div>
+        <div className="space-y-3">
+          {variants.map((variant, index) => <div key={index} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-5">
+            {[
+              ["volumeMl", locale === "ar" ? "الحجم (مل)" : "Volume (ml)", 1],
+              ["price", locale === "ar" ? "السعر قبل الخصم" : "Regular price", 0],
+              ["salePrice", locale === "ar" ? "السعر بعد الخصم (اختياري)" : "Sale price (optional)", 0],
+              ["stock", locale === "ar" ? "المخزون" : "Stock", 0],
+            ].map(([field, label, min]) => <label key={field} className="flex min-w-0 flex-col gap-1 text-xs text-slate">
+              {label}
+              <input type="number" min={min} step={field === "price" || field === "salePrice" ? "0.01" : "1"} value={variant[field] ?? ""} onChange={(event) => setVariants((rows) => rows.map((row, i) => i === index ? { ...row, [field]: event.target.value } : row))} className="min-w-0 border px-3 py-2 text-sm text-ink"/>
+            </label>)}
+            <button type="button" disabled={variants.length === 1} onClick={() => setVariants((rows) => rows.filter((_, i) => i !== index))} className="border px-2 py-2 text-sm disabled:opacity-40">{locale === "ar" ? "حذف" : "Remove"}</button>
+          </div>)}
+        </div>
       </div>
       <div className="flex justify-end border-t border-line pt-4 gap-2">
         {initialData && (

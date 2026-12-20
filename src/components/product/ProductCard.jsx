@@ -29,7 +29,8 @@ export default function ProductCard({ product }) {
   const isLowStock = totalStock > 0 && totalStock <= 10;
   const selectedVariant = product.variants?.find((variant) => Number(variant.volumeMl) === Number(selectedVolumeMl));
   const selectedPrice = Number(selectedVariant?.price ?? product.price);
-  const onSale = Number(product.compareAtPrice) > selectedPrice;
+  const originalPrice = selectedVariant?.compareAtPrice ?? product.compareAtPrice;
+  const onSale = Number(originalPrice) > selectedPrice;
   const hasOffer = Boolean(product.hasActivePromotion || product.promotions?.length || onSale);
   const offerLabel = product.promotions?.[0]
     ? getPromotionHint(product.promotions[0], locale)
@@ -116,7 +117,7 @@ export default function ProductCard({ product }) {
           </span>
           {onSale && (
             <span className="text-xs text-slate-light line-through">
-              {formatPrice(product.compareAtPrice, locale, t("common.currency"))}
+              {formatPrice(originalPrice, locale, t("common.currency"))}
             </span>
           )}
         </div>

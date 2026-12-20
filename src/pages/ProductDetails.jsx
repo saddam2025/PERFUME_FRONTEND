@@ -117,7 +117,8 @@ export default function ProductDetails() {
   const description = locale === "ar" ? (product.descriptionAr || product.descriptionKey) : (product.descriptionEn || product.descriptionKey);
   const selectedVariant = product.variants?.find((variant) => Number(variant.volumeMl) === Number(selectedVolumeMl));
   const selectedPrice = Number(selectedVariant?.price ?? product.price);
-  const onSale = Number(product.compareAtPrice) > selectedPrice;
+  const originalPrice = selectedVariant?.compareAtPrice ?? product.compareAtPrice;
+  const onSale = Number(originalPrice) > selectedPrice;
   const totalStock = getTotalStock(product);
   const isSoldOut = totalStock <= 0;
   const isLowStockOverall = totalStock > 0 && totalStock <= 10;
@@ -204,7 +205,7 @@ export default function ProductDetails() {
             </span>
             {onSale && (
               <span className="text-sm text-slate-light line-through">
-                {formatPrice(product.compareAtPrice, locale, t("common.currency"))}
+                {formatPrice(originalPrice, locale, t("common.currency"))}
               </span>
             )}
           </div>
