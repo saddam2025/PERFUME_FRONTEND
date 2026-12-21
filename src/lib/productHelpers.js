@@ -36,6 +36,7 @@ export function mapApiProductToUiProduct(apiProduct) {
     longevity: apiProduct.longevity,
     sillage: apiProduct.sillage,
     variants,
+    giftBox: apiProduct.giftBox && typeof apiProduct.giftBox === "object" ? apiProduct.giftBox : null,
     minPrice,
     price: minPrice,
     compareAtPrice: apiProduct.compareAtPrice ?? null,

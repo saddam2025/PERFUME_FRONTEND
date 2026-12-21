@@ -8,6 +8,7 @@ import { formatPrice } from "../lib/formatPrice";
 import api from "../api/axios";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
+import { resolveMediaUrl } from "../lib/mediaUrl";
 
 const ONLINE_PAYMENT_ENABLED = false;
 
@@ -42,6 +43,7 @@ export default function Checkout() {
     appliedCoupon,
     serverPricing,
     clearCart,
+    setGiftBox,
   } = useCart();
   const [formData, setFormData] = useState({ name: "", address: "", phone: "", whatsappNumber: "", city: "" });
   const shippingFormTouched = useRef(false);
@@ -78,6 +80,7 @@ export default function Checkout() {
     productId: resolveProductId(item),
     quantity: resolveQuantity(item),
     volumeMl: item.volumeMl,
+    giftBoxId: item.giftBox?._id || undefined,
   }));
 
   const handleSubmit = async (e) => {
@@ -348,6 +351,11 @@ export default function Checkout() {
                   <p className="text-xs text-ink font-medium mt-1">
                     {item.qty} × EGP {item.price?.toFixed(2)}
                   </p>
+                  {item.giftBox && <div className="mt-2 flex items-center gap-2 border-t border-line pt-2">
+                    <img src={resolveMediaUrl(item.giftBox.imageUrl, api.defaults.baseURL)} alt={item.giftBox.name} className="h-10 w-10 rounded object-cover" />
+                    <div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-ink">{item.giftBox.name}</p><p className="text-[11px] text-slate">+{formatPrice(item.giftBox.price, locale, t("common.currency"))}</p></div>
+                    <button type="button" onClick={() => setGiftBox(item.product._id || item.product.id, item.volumeMl, item.giftBox._id, null)} className="text-[11px] text-slate underline">{locale === "ar" ? "إزالة" : "Remove"}</button>
+                  </div>}
                 </div>
               </div>
             ))}

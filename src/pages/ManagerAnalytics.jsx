@@ -16,6 +16,8 @@ const TRANSLATIONS = {
     apply: "Apply",
     affiliateSales: "Affiliate Sales",
     normalSales: "Normal Sales",
+    giftBoxRevenue: "Gift Box Revenue",
+    perfumeRevenue: "Perfume Revenue",
     affiliateNetProfit: "Affiliate Net Profit",
     normalNetProfit: "Normal Net Profit",
     combinedNetProfit: "Combined Net Profit",
@@ -48,6 +50,8 @@ const TRANSLATIONS = {
     apply: "تطبيق",
     affiliateSales: "مبيعات المسوقين",
     normalSales: "المبيعات العادية",
+    giftBoxRevenue: "إيرادات علب الهدايا",
+    perfumeRevenue: "إيرادات العطور",
     affiliateNetProfit: "صافي ربح المسوقين",
     normalNetProfit: "صافي الربح العادي",
     combinedNetProfit: "صافي الربح الإجمالي",
@@ -198,6 +202,16 @@ export default function ManagerAnalytics() {
       accentClass: "text-ink",
     },
     {
+      label: t.perfumeRevenue,
+      value: analytics?.perfumeRevenue,
+      accentClass: "text-ink",
+    },
+    {
+      label: t.giftBoxRevenue,
+      value: analytics?.giftBoxRevenue,
+      accentClass: "text-accent-deep",
+    },
+    {
       label: t.affiliateNetProfit,
       value: analytics?.affiliateNetProfit,
       accentClass: "text-accent-deep",
@@ -223,12 +237,13 @@ export default function ManagerAnalytics() {
     const isAffiliate = !!order.affiliateId;
     return (order.items || []).reduce((sum, item) => {
       const product = item.productId;
-      if (!product || typeof product !== "object") return sum;
-      const base = product.baseProfitPerPiece || 0;
-      const commission = product.affiliateCommission || 0;
-      const discount = product.productDiscount || 0;
+      const hasProduct = product && typeof product === "object";
+      const base = hasProduct ? (product.baseProfitPerPiece || 0) : 0;
+      const commission = hasProduct ? (product.affiliateCommission || 0) : 0;
+      const discount = hasProduct ? (product.productDiscount || 0) : 0;
       const perPiece = isAffiliate ? base - commission - discount : base;
-      return sum + perPiece * (item.quantity || 0);
+      const boxProfit = item.giftBox?.giftBoxId ? Number(item.giftBox.price || 0) - Number(item.giftBox.cost || 0) : 0;
+      return sum + (perPiece + boxProfit) * (item.quantity || 0);
     }, 0);
   };
 

@@ -12,6 +12,7 @@ import api from "../api/axios";
 import { mapApiProductToUiProduct, getStockForVolume, getTotalStock, getPromotionHint } from "../lib/productHelpers";
 import { formatPrice } from "../lib/formatPrice";
 import { cn } from "../lib/cn";
+import { resolveMediaUrl } from "../lib/mediaUrl";
 
 // FIX Bug 4: safe BASE_URL — never yields "undefined/...".
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:5000/api" : "")).replace(/\/api\/?$/, '');
@@ -60,6 +61,7 @@ export default function ProductDetails() {
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const [justAdded, setJustAdded] = useState(false);
+  const [includeGiftBox, setIncludeGiftBox] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -135,7 +137,7 @@ export default function ProductDetails() {
 
   const handleAddToCart = () => {
     if (!selectedVariant || stockForSelectedVolume <= 0) return;
-    addItem(product, selectedVolumeMl, quantity);
+    addItem(product, selectedVolumeMl, quantity, includeGiftBox ? product.giftBox : null);
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 1800);
   };
@@ -211,6 +213,19 @@ export default function ProductDetails() {
           </div>
 
           <p className="mt-5 text-sm leading-relaxed text-slate">{description}</p>
+
+          {product.giftBox && (
+            <label className="network-layer-soft mt-5 flex cursor-pointer items-center gap-4 border border-accent/40 p-4">
+              <input type="checkbox" checked={includeGiftBox} onChange={(event) => setIncludeGiftBox(event.target.checked)} className="h-5 w-5 accent-ink" />
+              <img src={resolveMediaUrl(product.giftBox.imageUrl, api.defaults.baseURL)} alt={product.giftBox.name} className="h-20 w-20 rounded object-cover" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-ink">{locale === "ar" ? "أضف علبة هدية اختيارية" : "Add an optional gift box"}</span>
+                <span className="mt-1 block text-xs text-slate">{product.giftBox.name}</span>
+                <span className="mt-1 block text-sm font-semibold text-ink">+{formatPrice(product.giftBox.price, locale, t("common.currency"))}</span>
+              </span>
+            </label>
+          )}
+          <p className="mt-3 text-sm font-semibold text-ink">{locale === "ar" ? "الإجمالي" : "Total"}: {formatPrice((selectedPrice + (includeGiftBox ? Number(product.giftBox?.price || 0) : 0)) * quantity, locale, t("common.currency"))}</p>
 
           {product.brand && <p className="mt-3 text-sm font-semibold text-slate">{t("pdp.brand")}: {product.brand}</p>}
           {product.concentration && <p className="mt-2 text-sm text-slate">{t("pdp.concentration")}: {product.concentration}</p>}

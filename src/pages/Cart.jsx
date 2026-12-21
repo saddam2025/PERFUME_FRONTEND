@@ -7,18 +7,20 @@ import { useAuth } from "../context/AuthContext";
 import { formatPrice } from "../lib/formatPrice";
 import { cn } from "../lib/cn";
 import { getPromotionHint } from "../lib/productHelpers";
+import { resolveMediaUrl } from "../lib/mediaUrl";
+import api from "../api/axios";
 
 function CartLineItem({ item }) {
   const { t, locale } = useLanguage();
-  const { incrementQty, decrementQty, removeItem, items: cartItems, serverPricing } = useCart();
-  const { product, volumeMl, qty, price } = item;
+  const { incrementQty, decrementQty, removeItem, setGiftBox, items: cartItems, serverPricing } = useCart();
+  const { product, volumeMl, qty, price, giftBox } = item;
   const name = locale === "ar" ? product.nameAr : product.nameKey;
   const productId = product._id || product.id;
   const productQuantity = serverPricing?.productTotals?.find((entry) => String(entry.productId) === String(productId))?.quantity
     ?? cartItems.filter((line) => String(line.product._id || line.product.id) === String(productId)).reduce((sum, line) => sum + line.qty, 0);
   const nextTier = (product.promotions || []).flatMap((promotion) => (promotion.tiers || []).map((tier) => ({ tier, hint: getPromotionHint({ ...promotion, tiers: [tier] }, locale) })))
     .filter(({ tier }) => Number(tier.minQty) > productQuantity).sort((a, b) => a.tier.minQty - b.tier.minQty)[0];
-  const lineTotal = Number(price ?? product.price) * qty;
+  const lineTotal = (Number(price ?? product.price) + Number(giftBox?.price || 0)) * qty;
 
   return (
     <div className="flex gap-4 border-b border-line py-5 sm:gap-5">
@@ -38,7 +40,7 @@ function CartLineItem({ item }) {
           </div>
           <button
             type="button"
-            onClick={() => removeItem(productId, volumeMl)}
+            onClick={() => removeItem(productId, volumeMl, giftBox?._id || '')}
             aria-label={t("cart.remove")}
             className="shrink-0 text-slate hover:text-ink"
           >
@@ -46,11 +48,21 @@ function CartLineItem({ item }) {
           </button>
         </div>
 
+        {product.giftBox && (
+          <div className="mt-3 flex items-center justify-between gap-3 border border-line p-2.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <img src={resolveMediaUrl(product.giftBox.imageUrl, api.defaults.baseURL)} alt={product.giftBox.name} className="h-12 w-12 rounded object-cover" />
+              <div><p className="text-xs font-semibold text-ink">{giftBox ? giftBox.name : (locale === "ar" ? "بدون علبة هدية" : "No gift box")}</p>{giftBox && <p className="text-xs text-slate">+{formatPrice(giftBox.price, locale, t("common.currency"))}</p>}</div>
+            </div>
+            {giftBox && <button type="button" onClick={() => setGiftBox(productId, volumeMl, giftBox._id, null)} className="shrink-0 text-xs text-slate underline">{locale === "ar" ? "إزالة" : "Remove"}</button>}
+          </div>
+        )}
+
         <div className="mt-auto flex items-center justify-between pt-3">
           <div className="flex items-center border border-line">
             <button
               type="button"
-              onClick={() => decrementQty(productId, volumeMl)}
+              onClick={() => decrementQty(productId, volumeMl, giftBox?._id || '')}
               className="flex h-8 w-8 items-center justify-center text-ink hover:bg-paper-dim"
               aria-label="Decrease quantity"
             >
@@ -59,7 +71,7 @@ function CartLineItem({ item }) {
             <span className="flex h-8 w-8 items-center justify-center text-sm font-semibold">{qty}</span>
             <button
               type="button"
-              onClick={() => incrementQty(productId, volumeMl)}
+              onClick={() => incrementQty(productId, volumeMl, giftBox?._id || '')}
               className="flex h-8 w-8 items-center justify-center text-ink hover:bg-paper-dim"
               aria-label="Increase quantity"
             >

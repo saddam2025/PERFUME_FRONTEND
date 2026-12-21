@@ -5,8 +5,8 @@ const CartContext = createContext(null);
 
 const CART_STORAGE_KEY = "toronto_cart";
 
-function lineKey(productId, volumeMl) {
-  return `${productId}__${Number(volumeMl)}`;
+function lineKey(productId, volumeMl, giftBoxId = '') {
+  return `${productId}__${Number(volumeMl)}__${giftBoxId || ''}`;
 }
 
 function loadCart() {
@@ -28,7 +28,7 @@ export function CartProvider({ children }) {
   const [couponError, setCouponError] = useState(null);
   const [serverPricing, setServerPricing] = useState(null);
   const [pricingError, setPricingError] = useState("");
-  const addItem = (product, volumeMl, qty = 1) => {
+  const addItem = (product, volumeMl, qty = 1, giftBox = null) => {
     // Keep the cart protected even when addItem is called outside the product UI.
     const selectedVariant = product?.variants?.find((entry) => Number(entry.volumeMl) === Number(volumeMl));
     if (!selectedVariant || Number(selectedVariant.stock) <= 0) return;
@@ -37,8 +37,8 @@ export function CartProvider({ children }) {
       const pId = product._id || product.id;
       const variant = selectedVariant;
       if (!pId || !variant) return prev;
-      const key = lineKey(pId, volumeMl);
-      const existingIndex = prev.findIndex((item) => lineKey(item.product._id || item.product.id, item.volumeMl) === key);
+      const key = lineKey(pId, volumeMl, giftBox?._id);
+      const existingIndex = prev.findIndex((item) => lineKey(item.product._id || item.product.id, item.volumeMl, item.giftBox?._id) === key);
 
       if (existingIndex > -1) {
         const next = [...prev];
@@ -46,47 +46,53 @@ export function CartProvider({ children }) {
         return next;
       }
 
-      return [...prev, { productId: pId, _id: pId, product, volumeMl: Number(volumeMl), price: Number(variant.price), qty }];
+      return [...prev, { productId: pId, _id: pId, product, volumeMl: Number(volumeMl), price: Number(variant.price), giftBox, qty }];
     });
   };
 
-  const removeItem = (productId, volumeMl) => {
-    setItems((prev) => prev.filter((item) => lineKey(item.product._id || item.product.id, item.volumeMl) !== lineKey(productId, volumeMl)));
+  const removeItem = (productId, volumeMl, giftBoxId = '') => {
+    setItems((prev) => prev.filter((item) => lineKey(item.product._id || item.product.id, item.volumeMl, item.giftBox?._id) !== lineKey(productId, volumeMl, giftBoxId)));
   };
 
-  const updateQty = (productId, volumeMl, qty) => {
+  const setGiftBox = (productId, volumeMl, currentGiftBoxId, giftBox) => setItems((prev) => prev.map((item) =>
+    lineKey(item.product._id || item.product.id, item.volumeMl, item.giftBox?._id) === lineKey(productId, volumeMl, currentGiftBoxId)
+      ? { ...item, giftBox }
+      : item
+  ));
+
+  const updateQty = (productId, volumeMl, qty, giftBoxId = '') => {
     if (qty <= 0) {
       removeItem(productId, volumeMl);
       return;
     }
     setItems((prev) =>
       prev.map((item) =>
-        lineKey(item.product._id || item.product.id, item.volumeMl) === lineKey(productId, volumeMl)
+        lineKey(item.product._id || item.product.id, item.volumeMl, item.giftBox?._id) === lineKey(productId, volumeMl, giftBoxId)
           ? { ...item, qty }
           : item
       )
     );
   };
 
-  const incrementQty = (productId, volumeMl) => {
+  const incrementQty = (productId, volumeMl, giftBoxId = '') => {
     setItems((prev) =>
       prev.map((item) =>
-        lineKey(item.product._id || item.product.id, item.volumeMl) === lineKey(productId, volumeMl)
+        lineKey(item.product._id || item.product.id, item.volumeMl, item.giftBox?._id) === lineKey(productId, volumeMl, giftBoxId)
           ? { ...item, qty: item.qty + 1 }
           : item
       )
     );
   };
 
-  const decrementQty = (productId, volumeMl) => {
+  const decrementQty = (productId, volumeMl, giftBoxId = '') => {
     setItems((prev) => {
-      const key = lineKey(productId, volumeMl);
-      const target = prev.find((item) => lineKey(item.product._id || item.product.id, item.volumeMl) === key);
+      const key = lineKey(productId, volumeMl, giftBoxId);
+      const target = prev.find((item) => lineKey(item.product._id || item.product.id, item.volumeMl, item.giftBox?._id) === key);
       if (target && target.qty <= 1) {
-        return prev.filter((item) => lineKey(item.product._id || item.product.id, item.volumeMl) !== key);
+        return prev.filter((item) => lineKey(item.product._id || item.product.id, item.volumeMl, item.giftBox?._id) !== key);
       }
       return prev.map((item) =>
-        lineKey(item.product._id || item.product.id, item.volumeMl) === key ? { ...item, qty: item.qty - 1 } : item
+        lineKey(item.product._id || item.product.id, item.volumeMl, item.giftBox?._id) === key ? { ...item, qty: item.qty - 1 } : item
       );
     });
   };
@@ -122,6 +128,7 @@ export function CartProvider({ children }) {
             productId,
             quantity: item.qty,
             volumeMl: item.volumeMl,
+            giftBoxId: item.giftBox?._id || undefined,
           };
         });
         const { data } = await api.post("/orders/preview", { items: pricingItems, affiliateCode: appliedCoupon?.code });
@@ -144,7 +151,7 @@ export function CartProvider({ children }) {
   const itemCount = useMemo(() => items.reduce((sum, item) => sum + item.qty, 0), [items]);
   
   const localSubtotal = useMemo(
-    () => items.reduce((sum, item) => sum + Number(item.price || item.product.price) * item.qty, 0),
+    () => items.reduce((sum, item) => sum + (Number(item.price || item.product.price) + Number(item.giftBox?.price || 0)) * item.qty, 0),
     [items]
   );
   const subtotal = serverPricing?.subtotal ?? localSubtotal;
@@ -192,6 +199,7 @@ export function CartProvider({ children }) {
     pricingError,
     addItem,
     removeItem,
+    setGiftBox,
     updateQty,
     incrementQty,
     decrementQty,

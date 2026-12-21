@@ -31,10 +31,20 @@ export default function ProductCard({ product }) {
   const selectedPrice = Number(selectedVariant?.price ?? product.price);
   const originalPrice = selectedVariant?.compareAtPrice ?? product.compareAtPrice;
   const onSale = Number(originalPrice) > selectedPrice;
-  const hasOffer = Boolean(product.hasActivePromotion || product.promotions?.length || onSale);
+  const discountedVariants = (product.variants || []).filter((variant) => {
+    const original = Number(variant.compareAtPrice ?? product.compareAtPrice);
+    return Number.isFinite(original) && original > Number(variant.price);
+  });
+  const hasVariantDiscount = discountedVariants.length > 0;
+  const hasOffer = Boolean(product.hasActivePromotion || product.promotions?.length || hasVariantDiscount || onSale);
+  const bestDiscountPercent = hasVariantDiscount
+    ? Math.max(...discountedVariants.map((variant) => Math.round((1 - Number(variant.price) / Number(variant.compareAtPrice ?? product.compareAtPrice)) * 100)))
+    : 0;
   const offerLabel = product.promotions?.[0]
     ? getPromotionHint(product.promotions[0], locale)
-    : product.promotionHint || (locale === "ar" ? "عرض" : "Sale");
+    : product.promotionHint || (bestDiscountPercent > 0
+      ? (locale === "ar" ? `خصم ${bestDiscountPercent}%` : `${bestDiscountPercent}% OFF`)
+      : (locale === "ar" ? "عرض" : "Sale"));
   const variantStock = getStockForVolume(product, selectedVolumeMl);
   const rating = Number(product.averageRating ?? product.rating ?? 0);
   const reviewCount = Number(product.reviewCount ?? product.reviewsCount ?? 0);

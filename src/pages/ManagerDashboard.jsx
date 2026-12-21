@@ -9,6 +9,7 @@ import { formatPrice } from "../lib/formatPrice";
 import { cn } from "../lib/cn";
 import api from "../api/axios";
 import { CLOTHING_COLORS, getColorKey, normalizeColorOption } from "../constants/clothingColors";
+import { resolveMediaUrl } from "../lib/mediaUrl";
 
 const whatsappHref = (value) => {
   const digits = String(value || "").replace(/\D/g, "");
@@ -25,11 +26,12 @@ const TABS = {
   USERS: "users",
   AFFILIATE_LEDGER: "affiliate_ledger",
   PRODUCTS: "products",
+  GIFT_BOXES: "gift_boxes",
 };
 
 const PERMITTED_TABS = {
-  [ROLES.OWNER]: [TABS.ORDERS, TABS.AFFILIATES, TABS.PRODUCTS, TABS.USERS, TABS.AFFILIATE_LEDGER],
-  [ROLES.ADMIN]: [TABS.ORDERS, TABS.PRODUCTS],
+  [ROLES.OWNER]: [TABS.ORDERS, TABS.AFFILIATES, TABS.PRODUCTS, TABS.GIFT_BOXES, TABS.USERS, TABS.AFFILIATE_LEDGER],
+  [ROLES.ADMIN]: [TABS.ORDERS, TABS.PRODUCTS, TABS.GIFT_BOXES],
 };
 
 function RestrictedNotice() {
@@ -309,80 +311,48 @@ function OrdersTab() {
                 {isExpanded && (
                   <tr className="bg-paper-dim/30 border-b border-line">
                     <td colSpan="8" className="px-14 py-4">
-                      <div className="flex flex-col gap-4 text-sm">
-                        <div className="flex flex-wrap gap-8">
-                          <div>
-                            <span className="text-slate text-xs font-bold uppercase tracking-wider block mb-1">
-                              {locale === "ar" ? "مصدر الأوردر" : "Order Source"}
-                            </span>
-                            <span className="font-medium text-ink">
-                              {order.affiliateId
-                                ? locale === "ar"
-                                  ? `مسوق: ${order.affiliateId.name || order.affiliateId.email}`
-                                  : `Affiliate: ${order.affiliateId.name || order.affiliateId.email}`
-                                : locale === "ar"
-                                ? "عميل مباشر"
-                                : "Customer Direct"}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-slate text-xs font-bold uppercase tracking-wider block mb-1">
-                              {locale === "ar" ? "خصم العميل" : "Customer Discount"}
-                            </span>
-                            <span className="font-medium text-ink">
-                              {formatPrice(order.totalDiscount || 0, locale, t("common.currency"))}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-slate text-xs font-bold uppercase tracking-wider block mb-1">
-                              {locale === "ar" ? "عمولة المسوق" : "Affiliate Commission"}
-                            </span>
-                            <span className="font-medium text-ink">
-                              {formatPrice(order.totalAffiliateCommission || 0, locale, t("common.currency"))}
-                            </span>
+                      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 text-sm">
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                          {[
+                            [locale === "ar" ? "مصدر الطلب" : "Order source", order.affiliateId ? (locale === "ar" ? `مسوق · ${order.affiliateId.name || order.affiliateId.email}` : `Affiliate · ${order.affiliateId.name || order.affiliateId.email}`) : (locale === "ar" ? "عميل مباشر" : "Direct customer")],
+                            [locale === "ar" ? "خصم العميل" : "Customer discount", formatPrice(order.totalDiscount || 0, locale, t("common.currency"))],
+                            [locale === "ar" ? "عمولة المسوق" : "Affiliate commission", formatPrice(order.totalAffiliateCommission || 0, locale, t("common.currency"))],
+                            [locale === "ar" ? "الدفع" : "Payment", `${order.paymentMethod} · ${order.paymentStatus}`],
+                          ].map(([label, value]) => <div key={label} className="rounded-xl border border-line bg-white/70 p-3 sm:p-4">
+                            <p className="text-[11px] font-semibold text-slate">{label}</p><p className="mt-1 break-words text-sm font-semibold text-ink">{value}</p>
+                          </div>)}
+                        </div>
+                        <div className="rounded-xl border border-line bg-white/70 p-4">
+                          <h3 className="text-xs font-bold text-ink">{locale === "ar" ? "بيانات الشحن" : "Shipping details"}</h3>
+                          <div className="mt-2 grid gap-x-5 gap-y-1 text-xs leading-6 text-slate sm:grid-cols-2">
+                            <p>{locale === "ar" ? "الاسم" : "Name"}: <span className="font-medium text-ink">{order.shippingDetails?.name || "—"}</span></p>
+                            <p>{locale === "ar" ? "الهاتف" : "Phone"}: <span className="font-medium text-ink">{order.shippingDetails?.phone || "—"}</span></p>
+                            {order.shippingDetails?.whatsappNumber && <p>{locale === "ar" ? "واتساب" : "WhatsApp"}: <a className="font-medium text-ink underline underline-offset-2" href={whatsappHref(order.shippingDetails.whatsappNumber)} target="_blank" rel="noreferrer">{order.shippingDetails.whatsappNumber}</a></p>}
+                            <p className="sm:col-span-2">{locale === "ar" ? "العنوان" : "Address"}: <span className="font-medium text-ink">{[order.shippingDetails?.address, order.shippingDetails?.city].filter(Boolean).join(" · ") || "—"}</span></p>
                           </div>
                         </div>
-                        <div className="flex flex-wrap gap-8">
-                        <div>
-                          <span className="text-slate text-xs font-bold uppercase tracking-wider block mb-1">
-                            {locale === "ar" ? "طريقة الدفع" : "Payment Method"}
-                          </span>
-                          <span className="font-medium text-ink">{order.paymentMethod} · {order.paymentStatus}</span>
-                        </div>
-                        <div>
-                          <span className="text-slate text-xs font-bold uppercase tracking-wider block mb-1">
-                            {locale === "ar" ? "بيانات الشحن" : "Shipping Info"}
-                          </span>
-                          <span className="font-medium text-ink">
-                            {order.shippingDetails?.name || "—"} · {order.shippingDetails?.phone || "—"}
-                          </span>
-                          {order.shippingDetails?.whatsappNumber && <div className="mt-1 text-xs text-slate">
-                            {locale === "ar" ? "واتساب" : "WhatsApp"}: <a className="underline underline-offset-2" href={whatsappHref(order.shippingDetails.whatsappNumber)} target="_blank" rel="noreferrer">{order.shippingDetails.whatsappNumber}</a>
-                          </div>}
-                          <div className="text-xs text-slate mt-0.5">
-                            {order.shippingDetails?.address || ""} {order.shippingDetails?.city ? `, ${order.shippingDetails.city}` : ""}
-                          </div>
-                        </div>
-                      </div>
-
-                        <div>
-                          <span className="text-slate text-xs font-bold uppercase tracking-wider block mb-2">
-                            {locale === "ar" ? "تفاصيل المنتجات" : "Line Items"}
-                          </span>
-                          <ul className="grid gap-2">
+                        <section>
+                          <h3 className="mb-2 text-xs font-bold text-ink">{locale === "ar" ? "المنتجات" : "Products"} <span className="font-normal text-slate">({itemCount})</span></h3>
+                          <ul className="grid gap-3">
                             {(order.items || []).map((item, idx) => (
-                              <li key={idx} className="flex items-center gap-4 border border-line bg-paper px-3 py-2">
-                          <span className="font-semibold text-ink min-w-[30px]">{item.quantity}x</span>
-                          <span className="text-ink flex-1">
-                            {item.name}
-                            {item.volumeMl && <span className="text-xs text-slate ms-2">{item.volumeMl} ml</span>}
-                          </span>
-                          <span className="text-slate text-xs">{formatPrice(item.price, locale, t("common.currency"))}</span>
-                        </li>
+                              <li key={idx} className="rounded-xl border border-line bg-white/75 p-3 sm:p-4">
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                  <div className="min-w-0">
+                                    <p className="break-words text-sm font-semibold leading-6 text-ink">{item.name}</p>
+                                    <p className="mt-0.5 text-xs text-slate">{item.volumeMl ? `${item.volumeMl} ml · ` : ""}{locale === "ar" ? "الكمية" : "Quantity"}: {item.quantity}</p>
+                                  </div>
+                                  <p className="shrink-0 text-xs font-semibold text-ink">{locale === "ar" ? "سعر العطر" : "Perfume"} · {formatPrice(item.price, locale, t("common.currency"))}</p>
+                                </div>
+                                {item.giftBox?.giftBoxId && <div className="mt-3 flex items-center gap-3 rounded-lg border border-accent/30 bg-accent/5 p-2.5">
+                                  {item.giftBox.imageUrl && <img src={resolveMediaUrl(item.giftBox.imageUrl, api.defaults.baseURL)} alt={item.giftBox.name} className="h-14 w-14 shrink-0 rounded-md object-cover" />}
+                                  <div className="min-w-0"><p className="text-[11px] font-semibold text-slate">{locale === "ar" ? "إضافة اختيارية · علبة هدية" : "Optional addition · Gift box"}</p><p className="mt-0.5 break-words text-sm font-semibold text-ink">{item.giftBox.name}</p></div>
+                                  <p className="ms-auto shrink-0 text-xs font-semibold text-ink">{formatPrice(item.giftBox.price, locale, t("common.currency"))}</p>
+                                </div>}
+                              </li>
                             ))}
                           </ul>
-                        </div>
-                        {order.appliedPromotions?.length > 0 && <div className="border border-accent/40 bg-accent/10 p-3"><p className="mb-2 text-xs font-bold uppercase tracking-wider">{locale === "ar" ? "العروض المطبقة" : "Applied promotions"}</p><ul className="space-y-2">{order.appliedPromotions.map((promotion, promotionIndex) => <li key={`${promotion.promotionId || promotion.name}-${promotionIndex}`} className="text-sm"><span className="font-semibold">{promotion.name}</span> · {promotion.ruleDescription}<span className="ms-2 text-accent-deep">−{formatPrice(promotion.discountAmount || 0, locale, t("common.currency"))}</span>{promotion.freeItems?.length > 0 && <p className="mt-1 text-xs text-slate">{locale === "ar" ? "قطع مجانية" : "Free items"}: {promotion.freeItems.map((entry) => `${entry.quantity}× ${entry.name} ${entry.size || ""} ${entry.color || ""}`).join(" · ")}</p>}</li>)}</ul></div>}
+                        </section>
+                        {order.appliedPromotions?.length > 0 && <section className="rounded-xl border border-accent/40 bg-accent/10 p-4"><h3 className="mb-2 text-xs font-bold text-ink">{locale === "ar" ? "العروض المطبقة" : "Applied offers"}</h3><ul className="space-y-2">{order.appliedPromotions.map((promotion, promotionIndex) => <li key={`${promotion.promotionId || promotion.name}-${promotionIndex}`} className="rounded-lg bg-white/60 p-3 text-xs leading-5"><p className="font-semibold text-ink">{promotion.name}</p><p className="text-slate">{promotion.ruleDescription}</p><p className="mt-1 font-semibold text-accent-deep">−{formatPrice(promotion.discountAmount || 0, locale, t("common.currency"))}</p>{promotion.freeItems?.length > 0 && <p className="mt-1 text-slate">{locale === "ar" ? "قطع مجانية" : "Free items"}: {promotion.freeItems.map((entry) => `${entry.quantity}× ${entry.name} ${entry.volumeMl || ""} ml`).join(" · ")}</p>}</li>)}</ul></section>}
                       </div>
                     </td>
                   </tr>
@@ -1015,6 +985,7 @@ function buildEmptyStockState(sizeScale) {
 function ProductForm({ initialData = null, onSave, onCancel }) {
   const { locale, t } = useLanguage();
   const [allCollections, setAllCollections] = useState([]);
+  const [giftBoxes, setGiftBoxes] = useState([]);
 
   useEffect(() => {
     async function fetchCollections() {
@@ -1026,6 +997,7 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
       }
     }
     fetchCollections();
+    api.get("/gift-boxes").then(({ data }) => setGiftBoxes(data.giftBoxes || [])).catch((error) => console.error("Failed to fetch gift boxes", error));
   }, []);
 
   const [form, setForm] = useState({
@@ -1046,6 +1018,7 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
     longevity: initialData?.longevity || "",
     sillage: initialData?.sillage || "",
     collections: initialData?.collections || [],
+    giftBox: initialData?.giftBox?._id || initialData?.giftBox || "",
   });
 
   const [imageFiles, setImageFiles] = useState([]);
@@ -1232,6 +1205,7 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
     formData.append("affiliateCommission", String(Number(form.affiliateCommission) || 0));
     formData.append("productDiscount", String(Number(form.productDiscount) || 0));
     formData.append("collections", JSON.stringify(form.collections));
+    formData.append("giftBox", form.giftBox);
 
     imageFiles.forEach(file => {
       formData.append("images", file);
@@ -1274,6 +1248,13 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
         <input type="text" placeholder={locale === "ar" ? "اسم المنتج (إنجليزي)" : "Product Name (English)"} value={form.nameEn} onChange={handleFieldChange("nameEn")} className="border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-ink" />
         <input type="text" placeholder={locale === "ar" ? "اسم المنتج (عربي)" : "Product Name (Arabic)"} value={form.nameAr} onChange={handleFieldChange("nameAr")} dir="rtl" className="border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-ink" />
       </div>
+      <label className="flex flex-col gap-1 text-xs font-medium text-slate">
+        {locale === "ar" ? "علبة هدية اختيارية لهذا العطر" : "Optional gift box for this perfume"}
+        <select value={form.giftBox} onChange={handleFieldChange("giftBox")} className="border border-line bg-paper px-3 py-2 text-sm text-ink">
+          <option value="">{locale === "ar" ? "بدون علبة هدية" : "No gift box"}</option>
+          {giftBoxes.map((giftBox) => <option key={giftBox._id} value={giftBox._id}>{giftBox.name} · {formatPrice(giftBox.price, locale, t("common.currency"))}</option>)}
+        </select>
+      </label>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <input required placeholder={locale === "ar" ? "العلامة التجارية" : "Brand"} value={form.brand} onChange={handleFieldChange("brand")} className="border border-line bg-paper px-3 py-2 text-sm" />
         <select value={form.gender} onChange={handleFieldChange("gender")} className="border border-line bg-paper px-3 py-2 text-sm"><option value="men">{locale === "ar" ? "رجالي" : "Men"}</option><option value="women">{locale === "ar" ? "نسائي" : "Women"}</option><option value="unisex">{locale === "ar" ? "للجنسين" : "Unisex"}</option></select>
@@ -1863,7 +1844,7 @@ function AffiliateLedgerTab() {
                       <span className="label-tracked border border-line px-2 py-1 text-xs">{t(`admin.status${order.status}`)}</span>
                     </div>
                     <div className="grid gap-4 pt-3 md:grid-cols-[1.5fr_1fr]">
-                      <div><p className="mb-1 text-xs font-bold text-slate">{locale === "ar" ? "تفاصيل المنتجات" : "Products"}</p><ul className="space-y-1 text-sm text-ink">{(order.items || []).map((item, index) => <li key={`${item.productId || item.name}-${index}`}>{item.name}{item.volumeMl ? ` · ${item.volumeMl} ml` : ""} · {item.quantity} × {formatPrice(item.price, locale, t("common.currency"))}</li>)}</ul>
+                      <div><p className="mb-1 text-xs font-bold text-slate">{locale === "ar" ? "تفاصيل المنتجات" : "Products"}</p><ul className="space-y-1 text-sm text-ink">{(order.items || []).map((item, index) => <li key={`${item.productId || item.name}-${index}`}>{item.name}{item.volumeMl ? ` · ${item.volumeMl} ml` : ""} · {item.quantity} × {formatPrice(item.price, locale, t("common.currency"))}{item.giftBox?.giftBoxId && <div className="mt-1 flex items-center gap-2 text-xs text-slate">{item.giftBox.imageUrl && <img src={resolveMediaUrl(item.giftBox.imageUrl, api.defaults.baseURL)} alt={item.giftBox.name} className="h-9 w-9 rounded object-cover" />}{locale === "ar" ? "علبة هدية" : "Gift box"}: {item.giftBox.name} · {formatPrice(item.giftBox.price, locale, t("common.currency"))}</div>}</li>)}</ul>
                         {order.appliedPromotions?.length > 0 && <p className="mt-2 text-xs text-slate">{locale === "ar" ? "العروض" : "Offers"}: {order.appliedPromotions.map((offer) => offer.name).join("، ")}</p>}
                         <p className="mt-2 text-xs text-slate">{locale === "ar" ? "طريقة الدفع" : "Payment"}: {order.paymentMethod} · {order.paymentStatus}</p>
                       </div>
@@ -1887,6 +1868,66 @@ function AffiliateLedgerTab() {
     </div>
     </div>
   );
+}
+
+function GiftBoxesTab() {
+  const { locale } = useLanguage();
+  const [giftBoxes, setGiftBoxes] = useState([]);
+  const [editing, setEditing] = useState(null);
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const [cost, setCost] = useState("0");
+  const [image, setImage] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const imageBase = (api.defaults.baseURL || "").replace(/\/api\/?$/, "");
+
+  const refresh = async () => {
+    const { data } = await api.get("/gift-boxes");
+    setGiftBoxes(data.giftBoxes || []);
+  };
+  useEffect(() => { refresh().catch((e) => setError(e.response?.data?.message || e.message)); }, []);
+  const startEdit = (giftBox) => {
+    setEditing(giftBox); setName(giftBox.name); setPrice(String(giftBox.price)); setCost(String(giftBox.cost || 0)); setImage(null);
+  };
+  const reset = () => { setEditing(null); setName(""); setPrice(""); setCost("0"); setImage(null); setError(""); };
+  const save = async (event) => {
+    event.preventDefault(); setBusy(true); setError("");
+    try {
+      const body = new FormData();
+      body.append("name", name); body.append("price", price); body.append("cost", cost);
+      if (image) body.append("image", image);
+      const path = editing ? `/gift-boxes/${editing._id}` : "/gift-boxes";
+      const uploadConfig = { headers: { "Content-Type": "multipart/form-data" } };
+      const { data } = editing ? await api.put(path, body, uploadConfig) : await api.post(path, body, uploadConfig);
+      setGiftBoxes((previous) => editing ? previous.map((box) => box._id === data.giftBox._id ? data.giftBox : box) : [data.giftBox, ...previous]);
+      reset();
+    } catch (e) { setError(e.response?.data?.message || e.message); }
+    finally { setBusy(false); }
+  };
+  const remove = async (giftBox) => {
+    if (!window.confirm(locale === "ar" ? "حذف علبة الهدية؟ ستُفصل عن العطور المرتبطة بها." : "Delete this gift box? It will be detached from linked perfumes.")) return;
+    try { await api.delete(`/gift-boxes/${giftBox._id}`); setGiftBoxes((previous) => previous.filter((box) => box._id !== giftBox._id)); }
+    catch (e) { setError(e.response?.data?.message || e.message); }
+  };
+  return <section className="grid gap-8 lg:grid-cols-[minmax(280px,380px)_1fr]" dir={locale === "ar" ? "rtl" : "ltr"}>
+    <form onSubmit={save} className="network-layer flex flex-col gap-3 p-5">
+      <h2 className="font-display text-xl font-bold">{editing ? (locale === "ar" ? "تعديل علبة هدية" : "Edit gift box") : (locale === "ar" ? "إضافة علبة هدية" : "Add gift box")}</h2>
+      <label className="text-xs text-slate">{locale === "ar" ? "الاسم" : "Name"}<input required value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full border border-line px-3 py-2 text-sm text-ink" /></label>
+      <label className="text-xs text-slate">{locale === "ar" ? "السعر الإضافي" : "Additional price"}<input required type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} className="mt-1 w-full border border-line px-3 py-2 text-sm text-ink" /></label>
+      <label className="text-xs text-slate">{locale === "ar" ? "التكلفة (لحساب صافي الربح)" : "Cost (for net profit)"}<input type="number" min="0" step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} className="mt-1 w-full border border-line px-3 py-2 text-sm text-ink" /></label>
+      <label className="text-xs text-slate">{locale === "ar" ? "الصورة" : "Image"}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" required={!editing} onChange={(e) => setImage(e.target.files?.[0] || null)} className="mt-1 block w-full text-sm" /></label>
+      {editing?.imageUrl && !image && <img src={editing.imageUrl.startsWith("http") ? editing.imageUrl : imageBase + editing.imageUrl} alt={editing.name} className="h-28 w-28 rounded object-cover" />}
+      {error && <p className="text-sm text-red-700">{error}</p>}
+      <div className="flex gap-2"><button disabled={busy} className="bg-ink px-4 py-2 text-sm font-semibold text-paper">{busy ? "…" : (locale === "ar" ? "حفظ" : "Save")}</button>{editing && <button type="button" onClick={reset} className="border px-4 py-2 text-sm">{locale === "ar" ? "إلغاء" : "Cancel"}</button>}</div>
+    </form>
+    <div className="grid content-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {giftBoxes.map((box) => <article key={box._id} className="network-layer-soft flex gap-3 p-3">
+        <img src={resolveMediaUrl(box.imageUrl, api.defaults.baseURL)} alt={box.name} className="h-24 w-20 shrink-0 rounded object-cover" />
+        <div className="min-w-0 flex-1"><h3 className="font-semibold">{box.name}</h3><p className="mt-1 text-sm">{formatPrice(box.price, locale, locale === "ar" ? "ج.م" : "EGP")}</p><p className="text-xs text-slate">{locale === "ar" ? "التكلفة" : "Cost"}: {formatPrice(box.cost || 0, locale, locale === "ar" ? "ج.م" : "EGP")}</p><div className="mt-3 flex gap-3"><button onClick={() => startEdit(box)} className="text-xs underline">{locale === "ar" ? "تعديل" : "Edit"}</button><button onClick={() => remove(box)} className="text-xs text-red-700 underline">{locale === "ar" ? "حذف" : "Delete"}</button></div></div>
+      </article>)}
+    </div>
+  </section>;
 }
 
 export default function ManagerDashboard() {
@@ -1937,6 +1978,7 @@ export default function ManagerDashboard() {
           icon={Package}
           label={t("admin.tabOrders")}
         />
+        <TabButton active={activeTab === TABS.GIFT_BOXES} onClick={() => setActiveTab(TABS.GIFT_BOXES)} icon={Package} label={locale === "ar" ? "علب الهدايا" : "Gift boxes"} />
         
         {permittedTabs.includes(TABS.AFFILIATES) && (
           <TabButton
@@ -1977,6 +2019,7 @@ export default function ManagerDashboard() {
         {activeTab === TABS.USERS && <UsersManagementTab />}
         {activeTab === TABS.AFFILIATE_LEDGER && <AffiliateLedgerTab />}
         {activeTab === TABS.PRODUCTS && <ProductsAndCollectionsTab />}
+        {activeTab === TABS.GIFT_BOXES && <GiftBoxesTab />}
       </div>
     </div>
   );
