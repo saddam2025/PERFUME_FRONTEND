@@ -353,7 +353,7 @@ export default function Checkout() {
                   </p>
                   {item.giftBox && <div className="mt-2 flex items-center gap-2 border-t border-line pt-2">
                     <img src={resolveMediaUrl(item.giftBox.imageUrl, api.defaults.baseURL)} alt={item.giftBox.name} className="h-10 w-10 rounded object-cover" />
-                    <div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-ink">{item.giftBox.name}</p><p className="text-[11px] text-slate">+{formatPrice(item.giftBox.price, locale, t("common.currency"))}</p></div>
+                    <div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-ink">بوكس + تيستر 5ML هدية</p><p className="truncate text-[11px] text-slate">{item.giftBox.name}</p><p className="text-[11px] text-slate">+{formatPrice(item.giftBox.price, locale, t("common.currency"))}</p></div>
                     <button type="button" onClick={() => setGiftBox(item.product._id || item.product.id, item.volumeMl, item.giftBox._id, null)} className="text-[11px] text-slate underline">{locale === "ar" ? "إزالة" : "Remove"}</button>
                   </div>}
                 </div>

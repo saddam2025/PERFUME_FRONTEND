@@ -16,6 +16,7 @@ export function mapApiProductToUiProduct(apiProduct) {
     volumeMl: Number(variant.volumeMl),
     price: Number(variant.price),
     stock: Number(variant.stock) || 0,
+    giftBox: variant.giftBox && typeof variant.giftBox === "object" ? variant.giftBox : null,
   })) : [];
   const minPrice = variants.length ? Math.min(...variants.map((variant) => variant.price)) : Number(apiProduct.price) || 0;
   return {

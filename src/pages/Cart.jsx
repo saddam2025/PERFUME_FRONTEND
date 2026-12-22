@@ -14,6 +14,9 @@ function CartLineItem({ item }) {
   const { t, locale } = useLanguage();
   const { incrementQty, decrementQty, removeItem, setGiftBox, items: cartItems, serverPricing } = useCart();
   const { product, volumeMl, qty, price, giftBox } = item;
+  const selectedVariant = product.variants?.find((variant) => Number(variant.volumeMl) === Number(volumeMl));
+  const hasVariantGiftAssignments = (product.variants || []).some((variant) => variant.giftBox);
+  const assignedGiftBox = selectedVariant?.giftBox || (!hasVariantGiftAssignments ? product.giftBox : null);
   const name = locale === "ar" ? product.nameAr : product.nameKey;
   const productId = product._id || product.id;
   const productQuantity = serverPricing?.productTotals?.find((entry) => String(entry.productId) === String(productId))?.quantity
@@ -48,13 +51,13 @@ function CartLineItem({ item }) {
           </button>
         </div>
 
-        {product.giftBox && (
+        {assignedGiftBox && (
           <div className="mt-3 flex items-center justify-between gap-3 border border-line p-2.5">
             <div className="flex min-w-0 items-center gap-2">
-              <img src={resolveMediaUrl(product.giftBox.imageUrl, api.defaults.baseURL)} alt={product.giftBox.name} className="h-12 w-12 rounded object-cover" />
-              <div><p className="text-xs font-semibold text-ink">{giftBox ? giftBox.name : (locale === "ar" ? "بدون علبة هدية" : "No gift box")}</p>{giftBox && <p className="text-xs text-slate">+{formatPrice(giftBox.price, locale, t("common.currency"))}</p>}</div>
+              <img src={resolveMediaUrl(assignedGiftBox.imageUrl, api.defaults.baseURL)} alt={assignedGiftBox.name} className="h-12 w-12 rounded object-cover" />
+              <div><p className="text-xs font-semibold text-ink">بوكس + تيستر 5ML هدية</p><p className="text-[11px] text-slate">{assignedGiftBox.name}</p>{giftBox && <p className="text-xs text-slate">+{formatPrice(giftBox.price, locale, t("common.currency"))}</p>}</div>
             </div>
-            {giftBox && <button type="button" onClick={() => setGiftBox(productId, volumeMl, giftBox._id, null)} className="shrink-0 text-xs text-slate underline">{locale === "ar" ? "إزالة" : "Remove"}</button>}
+            <button type="button" onClick={() => setGiftBox(productId, volumeMl, giftBox?._id || '', giftBox ? null : assignedGiftBox)} className="shrink-0 text-xs text-slate underline">{giftBox ? (locale === "ar" ? "إزالة" : "Remove") : (locale === "ar" ? "إضافة" : "Add")}</button>
           </div>
         )}
 

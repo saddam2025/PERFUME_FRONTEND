@@ -1018,7 +1018,6 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
     longevity: initialData?.longevity || "",
     sillage: initialData?.sillage || "",
     collections: initialData?.collections || [],
-    giftBox: initialData?.giftBox?._id || initialData?.giftBox || "",
   });
 
   const [imageFiles, setImageFiles] = useState([]);
@@ -1028,9 +1027,10 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
   const [season, setSeason] = useState(initialData?.season || []);
   const [variants, setVariants] = useState(initialData?.variants?.length ? initialData.variants.map((variant) => ({
     ...variant,
+    giftBox: variant.giftBox?._id || variant.giftBox || initialData.giftBox?._id || initialData.giftBox || "",
     price: variant.compareAtPrice ?? (initialData.compareAtPrice > variant.price ? initialData.compareAtPrice : variant.price),
     salePrice: variant.compareAtPrice != null || initialData.compareAtPrice > variant.price ? variant.price : "",
-  })) : [{ volumeMl: "", price: "", salePrice: "", stock: 0 }]);
+  })) : [{ volumeMl: "", price: "", salePrice: "", giftBox: "", stock: 0 }]);
   const [sizeScale, setSizeScale] = useState(getSizeScaleForType(form.productType));
   const [bulkMode, setBulkMode] = useState(true);
   const [bulkQuantity, setBulkQuantity] = useState("");
@@ -1193,7 +1193,7 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
     if (form.sillage) formData.append("sillage", String(Number(form.sillage)));
     const pricedVariants = variants.map((variant) => {
       const hasSale = variant.salePrice !== "" && variant.salePrice != null;
-      return { volumeMl: Number(variant.volumeMl), price: Number(hasSale ? variant.salePrice : variant.price), compareAtPrice: hasSale ? Number(variant.price) : null, stock: Number(variant.stock) || 0 };
+      return { volumeMl: Number(variant.volumeMl), price: Number(hasSale ? variant.salePrice : variant.price), compareAtPrice: hasSale ? Number(variant.price) : null, giftBox: variant.giftBox || null, stock: Number(variant.stock) || 0 };
     });
     formData.append("variants", JSON.stringify(pricedVariants));
     formData.append("price", String(Math.min(...pricedVariants.map((variant) => variant.price))));
@@ -1205,7 +1205,6 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
     formData.append("affiliateCommission", String(Number(form.affiliateCommission) || 0));
     formData.append("productDiscount", String(Number(form.productDiscount) || 0));
     formData.append("collections", JSON.stringify(form.collections));
-    formData.append("giftBox", form.giftBox);
 
     imageFiles.forEach(file => {
       formData.append("images", file);
@@ -1248,13 +1247,6 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
         <input type="text" placeholder={locale === "ar" ? "اسم المنتج (إنجليزي)" : "Product Name (English)"} value={form.nameEn} onChange={handleFieldChange("nameEn")} className="border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-ink" />
         <input type="text" placeholder={locale === "ar" ? "اسم المنتج (عربي)" : "Product Name (Arabic)"} value={form.nameAr} onChange={handleFieldChange("nameAr")} dir="rtl" className="border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-ink" />
       </div>
-      <label className="flex flex-col gap-1 text-xs font-medium text-slate">
-        {locale === "ar" ? "علبة هدية اختيارية لهذا العطر" : "Optional gift box for this perfume"}
-        <select value={form.giftBox} onChange={handleFieldChange("giftBox")} className="border border-line bg-paper px-3 py-2 text-sm text-ink">
-          <option value="">{locale === "ar" ? "بدون علبة هدية" : "No gift box"}</option>
-          {giftBoxes.map((giftBox) => <option key={giftBox._id} value={giftBox._id}>{giftBox.name} · {formatPrice(giftBox.price, locale, t("common.currency"))}</option>)}
-        </select>
-      </label>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <input required placeholder={locale === "ar" ? "العلامة التجارية" : "Brand"} value={form.brand} onChange={handleFieldChange("brand")} className="border border-line bg-paper px-3 py-2 text-sm" />
         <select value={form.gender} onChange={handleFieldChange("gender")} className="border border-line bg-paper px-3 py-2 text-sm"><option value="men">{locale === "ar" ? "رجالي" : "Men"}</option><option value="women">{locale === "ar" ? "نسائي" : "Women"}</option><option value="unisex">{locale === "ar" ? "للجنسين" : "Unisex"}</option></select>
@@ -1299,9 +1291,9 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
 
       {allCollections.length > 0 && <div className="border-t border-line pt-4"><label className="mb-2 block text-xs font-medium text-slate">{locale === "ar" ? "المجموعات" : "Collections"}</label><div className="flex flex-wrap gap-2">{allCollections.map((collection) => <label key={collection._id} className="flex items-center gap-2 border border-line bg-paper-dim px-2 py-1 text-sm"><input type="checkbox" checked={form.collections.includes(collection._id)} onChange={() => toggleCollection(collection._id)} />{locale === "ar" ? collection.nameAr : collection.nameEn}</label>)}</div></div>}
       <div className="border-t border-line pt-4">
-        <div className="mb-3 flex items-center justify-between"><h4 className="text-sm font-semibold">{locale === "ar" ? "الأحجام والأسعار والمخزون" : "Volumes, prices and stock"}</h4><button type="button" onClick={() => setVariants((rows) => [...rows, { volumeMl: "", price: "", salePrice: "", stock: 0 }])} className="border px-3 py-1.5 text-xs">{locale === "ar" ? "إضافة حجم" : "Add volume"}</button></div>
+        <div className="mb-3 flex items-center justify-between"><h4 className="text-sm font-semibold">{locale === "ar" ? "الأحجام والأسعار والمخزون" : "Volumes, prices and stock"}</h4><button type="button" onClick={() => setVariants((rows) => [...rows, { volumeMl: "", price: "", salePrice: "", giftBox: "", stock: 0 }])} className="border px-3 py-1.5 text-xs">{locale === "ar" ? "إضافة حجم" : "Add volume"}</button></div>
         <div className="space-y-3">
-          {variants.map((variant, index) => <div key={index} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-5">
+          {variants.map((variant, index) => <div key={index} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-6">
             {[
               ["volumeMl", locale === "ar" ? "الحجم (مل)" : "Volume (ml)", 1],
               ["price", locale === "ar" ? "السعر قبل الخصم" : "Regular price", 0],
@@ -1311,6 +1303,12 @@ function ProductForm({ initialData = null, onSave, onCancel }) {
               {label}
               <input type="number" min={min} step={field === "price" || field === "salePrice" ? "0.01" : "1"} value={variant[field] ?? ""} onChange={(event) => setVariants((rows) => rows.map((row, i) => i === index ? { ...row, [field]: event.target.value } : row))} className="min-w-0 border px-3 py-2 text-sm text-ink"/>
             </label>)}
+            <label className="flex min-w-0 flex-col gap-1 text-xs text-slate">{locale === "ar" ? "علبة الهدية لهذا الحجم" : "Gift box for this size"}
+              <select value={variant.giftBox || ""} onChange={(event) => setVariants((rows) => rows.map((row, i) => i === index ? { ...row, giftBox: event.target.value } : row))} className="min-w-0 border bg-paper px-2 py-2 text-sm text-ink">
+                <option value="">{locale === "ar" ? "بدون هدية" : "None"}</option>
+                {giftBoxes.map((giftBox) => <option key={giftBox._id} value={giftBox._id}>{giftBox.name}</option>)}
+              </select>
+            </label>
             <button type="button" disabled={variants.length === 1} onClick={() => setVariants((rows) => rows.filter((_, i) => i !== index))} className="border px-2 py-2 text-sm disabled:opacity-40">{locale === "ar" ? "حذف" : "Remove"}</button>
           </div>)}
         </div>

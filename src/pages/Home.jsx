@@ -332,22 +332,19 @@ export default function Home() {
     completeSplash();
   };
 
-  // One unique representative product per category, fetched live.
+  // Load popularity, discount, and arrival sections from the live catalog.
   useEffect(() => {
     let cancelled = false;
 
     async function fetchFeatured() {
       setFeaturedLoading(true);
       try {
-        const { data } = await api.get("/products", { params: { limit: 48 }, timeout: 30000 });
-        const products = Array.isArray(data?.data?.products) ? data.data.products : [];
-        const mapped = products.map((product) => mapApiProductToUiProduct(product)).filter(Boolean);
-        const results = mapped.slice(0, 4);
-        const latestProducts = products.filter((product) => product.isLatestArrival);
-        const arrivals = (latestProducts.length ? latestProducts : products).slice(0, 4).map(mapApiProductToUiProduct);
+        const { data } = await api.get("/products/home-sections", { timeout: 30000 });
+        const results = (Array.isArray(data?.data?.bestSellers) ? data.data.bestSellers : []).map(mapApiProductToUiProduct).filter(Boolean);
+        const arrivals = (Array.isArray(data?.data?.newArrivals) ? data.data.newArrivals : []).map(mapApiProductToUiProduct).filter(Boolean);
         if (!cancelled) {
-          setFeatured(results.filter(Boolean));
-          setNewArrivals(arrivals.filter(Boolean));
+          setFeatured(results);
+          setNewArrivals(arrivals);
           setFeaturedLoadError(false);
         }
       } catch {
@@ -456,13 +453,6 @@ export default function Home() {
             </h2>
             <p className="mt-2 max-w-md text-sm text-slate">{t("featured.body")}</p>
           </div>
-          <Link
-            to="/shop"
-            className="flex shrink-0 items-center gap-1.5 self-start text-sm font-semibold text-ink hover:opacity-70 sm:self-end"
-          >
-            {t("featured.viewAll")}
-            <ArrowIcon size={15} strokeWidth={2} />
-          </Link>
         </div>
 
         <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:gap-x-8" data-motion-stagger>
@@ -473,6 +463,7 @@ export default function Home() {
         {featuredLoading && featured.length === 0 && <p role="status" className="mt-6 text-center text-sm text-slate">{locale === "ar" ? "جاري تحميل العطور..." : "Loading perfumes..."}</p>}
         {featuredLoadError && featured.length === 0 && <div role="status" className="mt-6 text-center text-sm text-slate"><p>{locale === "ar" ? "تعذر تحميل العطور." : "Could not load perfumes."}</p><button type="button" onClick={() => setFeaturedRetry((value) => value + 1)} className="mt-2 underline underline-offset-4">{locale === "ar" ? "إعادة المحاولة" : "Try again"}</button></div>}
         {!featuredLoading && !featuredLoadError && featured.length === 0 && <p className="mt-6 text-center text-sm text-slate">{locale === "ar" ? "لا توجد عطور متاحة حاليًا." : "No perfumes are currently available."}</p>}
+        <div className="mt-10 flex justify-center"><Link to="/shop" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink px-6 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-white">{t("featured.viewAll")} <ArrowIcon size={15} strokeWidth={2} /></Link></div>
       </section>
 
       <section className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8" dir={isRTL ? "rtl" : "ltr"}>
@@ -502,10 +493,11 @@ export default function Home() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-        <div className="flex items-end justify-between border-b border-line pb-6"><h2 className="font-display text-3xl font-extrabold tracking-tightest">{t("home.newArrivals")}</h2><Link to="/shop?sort=newest" className="text-sm font-semibold">{t("featured.viewAll")}</Link></div>
+        <div className="border-b border-line pb-6"><h2 className="font-display text-3xl font-extrabold tracking-tightest">{t("home.newArrivals")}</h2></div>
         <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:gap-x-8" data-motion-stagger>{newArrivals.map((product) => <ProductCard key={product.id} product={product} />)}</div>
         {featuredLoading && newArrivals.length === 0 && <p role="status" className="mt-6 text-center text-sm text-slate">{locale === "ar" ? "جاري تحميل العطور..." : "Loading perfumes..."}</p>}
         {featuredLoadError && newArrivals.length === 0 && <p role="status" className="mt-6 text-center text-sm text-slate">{locale === "ar" ? "تعذر تحميل العطور. يمكنك إعادة المحاولة من قسم الأكثر مبيعًا." : "Could not load perfumes. Retry from Best Sellers above."}</p>}
+        <div className="mt-10 flex justify-center"><Link to="/shop" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink px-6 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-white">{t("featured.viewAll")} <ArrowIcon size={15} strokeWidth={2} /></Link></div>
       </section>
 
       <section className="home-affiliate-invite" dir={isRTL ? "rtl" : "ltr"}>

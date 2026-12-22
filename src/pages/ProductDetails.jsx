@@ -118,6 +118,8 @@ export default function ProductDetails() {
   const name = locale === "ar" ? (product.nameAr || product.nameKey) : (product.nameEn || product.nameKey);
   const description = locale === "ar" ? (product.descriptionAr || product.descriptionKey) : (product.descriptionEn || product.descriptionKey);
   const selectedVariant = product.variants?.find((variant) => Number(variant.volumeMl) === Number(selectedVolumeMl));
+  const legacyGiftBox = product.giftBox && !(product.variants || []).some((variant) => variant.giftBox);
+  const selectedGiftBox = selectedVariant?.giftBox || (legacyGiftBox ? product.giftBox : null);
   const selectedPrice = Number(selectedVariant?.price ?? product.price);
   const originalPrice = selectedVariant?.compareAtPrice ?? product.compareAtPrice;
   const onSale = Number(originalPrice) > selectedPrice;
@@ -137,7 +139,7 @@ export default function ProductDetails() {
 
   const handleAddToCart = () => {
     if (!selectedVariant || stockForSelectedVolume <= 0) return;
-    addItem(product, selectedVolumeMl, quantity, includeGiftBox ? product.giftBox : null);
+    addItem(product, selectedVolumeMl, quantity, includeGiftBox && selectedGiftBox ? selectedGiftBox : null);
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 1800);
   };
@@ -214,18 +216,18 @@ export default function ProductDetails() {
 
           <p className="mt-5 text-sm leading-relaxed text-slate">{description}</p>
 
-          {product.giftBox && (
+          {selectedGiftBox && (
             <label className="network-layer-soft mt-5 flex cursor-pointer items-center gap-4 border border-accent/40 p-4">
               <input type="checkbox" checked={includeGiftBox} onChange={(event) => setIncludeGiftBox(event.target.checked)} className="h-5 w-5 accent-ink" />
-              <img src={resolveMediaUrl(product.giftBox.imageUrl, api.defaults.baseURL)} alt={product.giftBox.name} className="h-20 w-20 rounded object-cover" />
+              <img src={resolveMediaUrl(selectedGiftBox.imageUrl, api.defaults.baseURL)} alt={selectedGiftBox.name} className="h-20 w-20 rounded object-cover" />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-ink">{locale === "ar" ? "أضف علبة هدية اختيارية" : "Add an optional gift box"}</span>
-                <span className="mt-1 block text-xs text-slate">{product.giftBox.name}</span>
-                <span className="mt-1 block text-sm font-semibold text-ink">+{formatPrice(product.giftBox.price, locale, t("common.currency"))}</span>
+                <span className="block text-sm font-semibold text-ink">بوكس + تيستر 5ML هدية</span>
+                <span className="mt-1 block text-xs text-slate">{selectedGiftBox.name}</span>
+                <span className="mt-1 block text-sm font-semibold text-ink">+{formatPrice(selectedGiftBox.price, locale, t("common.currency"))}</span>
               </span>
             </label>
           )}
-          <p className="mt-3 text-sm font-semibold text-ink">{locale === "ar" ? "الإجمالي" : "Total"}: {formatPrice((selectedPrice + (includeGiftBox ? Number(product.giftBox?.price || 0) : 0)) * quantity, locale, t("common.currency"))}</p>
+          <p className="mt-3 text-sm font-semibold text-ink">{locale === "ar" ? "الإجمالي" : "Total"}: {formatPrice((selectedPrice + (includeGiftBox && selectedGiftBox ? Number(selectedGiftBox.price || 0) : 0)) * quantity, locale, t("common.currency"))}</p>
 
           {product.brand && <p className="mt-3 text-sm font-semibold text-slate">{t("pdp.brand")}: {product.brand}</p>}
           {product.concentration && <p className="mt-2 text-sm text-slate">{t("pdp.concentration")}: {product.concentration}</p>}
@@ -264,7 +266,7 @@ export default function ProductDetails() {
                       type="button"
                       data-motion-interactive
                       disabled={disabled}
-                      onClick={() => { setSelectedVolumeMl(variant.volumeMl); setQuantity(1); }}
+                      onClick={() => { setSelectedVolumeMl(variant.volumeMl); setQuantity(1); setIncludeGiftBox(false); }}
                       aria-pressed={Number(selectedVolumeMl) === Number(variant.volumeMl)}
                       className={cn(
                         "flex h-11 min-w-11 items-center justify-center rounded-full border px-4 text-sm font-medium transition-colors",

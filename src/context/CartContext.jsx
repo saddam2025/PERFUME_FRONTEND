@@ -54,11 +54,17 @@ export function CartProvider({ children }) {
     setItems((prev) => prev.filter((item) => lineKey(item.product._id || item.product.id, item.volumeMl, item.giftBox?._id) !== lineKey(productId, volumeMl, giftBoxId)));
   };
 
-  const setGiftBox = (productId, volumeMl, currentGiftBoxId, giftBox) => setItems((prev) => prev.map((item) =>
-    lineKey(item.product._id || item.product.id, item.volumeMl, item.giftBox?._id) === lineKey(productId, volumeMl, currentGiftBoxId)
-      ? { ...item, giftBox }
-      : item
-  ));
+  const setGiftBox = (productId, volumeMl, currentGiftBoxId, giftBox) => setItems((prev) => prev.map((item) => {
+    if (lineKey(item.product._id || item.product.id, item.volumeMl, item.giftBox?._id) !== lineKey(productId, volumeMl, currentGiftBoxId)) return item;
+    if (giftBox) {
+      const variants = item.product.variants || [];
+      const selectedVariant = variants.find((variant) => Number(variant.volumeMl) === Number(volumeMl));
+      const hasVariantGiftAssignments = variants.some((variant) => variant.giftBox);
+      const assignedGiftBox = selectedVariant?.giftBox || (!hasVariantGiftAssignments ? item.product.giftBox : null);
+      if (String(assignedGiftBox?._id || assignedGiftBox || "") !== String(giftBox._id || "")) return item;
+    }
+    return { ...item, giftBox };
+  }));
 
   const updateQty = (productId, volumeMl, qty, giftBoxId = '') => {
     if (qty <= 0) {
