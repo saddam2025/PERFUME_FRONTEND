@@ -177,7 +177,7 @@ export default function Navbar() {
       dir={isRTL ? "rtl" : "ltr"}
       className="site-navbar sticky top-0 z-50 border-b border-line bg-paper/95 backdrop-blur-sm"
     >
-      <div className="mx-auto flex h-16 min-w-0 max-w-screen-2xl items-center gap-2 px-4 sm:gap-4 sm:px-8 xl:px-10">
+      <div data-guest={isAuthReady && !isAuthenticated ? "true" : undefined} className="site-nav-inner mx-auto flex h-16 min-w-0 max-w-screen-2xl items-center gap-2 px-4 sm:gap-4 sm:px-8 xl:px-10">
         <button
           ref={mobileMenuToggleRef}
           type="button"
@@ -207,7 +207,7 @@ export default function Navbar() {
 
         <NavLinks compact className="site-nav-pill hidden min-w-0 items-center justify-center gap-4 xl:gap-6 lg:flex" />
 
-        <div className="ms-auto flex shrink-0 items-center gap-1.5 lg:ms-0 lg:gap-3">
+        <div className="site-nav-tools ms-auto flex shrink-0 items-center gap-1.5 lg:ms-0 lg:gap-3">
           <Link to="/affiliate/join" className="site-nav-utility hidden whitespace-nowrap text-xs font-semibold text-slate transition-colors hover:text-ink xl:inline-flex">{t("navbar.joinAffiliate")}</Link>
           {secondaryLink && (
             <Link to={secondaryLink.to} className="hidden items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate transition-colors hover:text-ink lg:flex">
